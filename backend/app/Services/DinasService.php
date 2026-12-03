@@ -17,7 +17,9 @@ class DinasService
     public function coversDate(CarbonInterface $date, Collection $approvedRanges): bool
     {
         foreach ($approvedRanges as $range) {
-            if ($date->betweenIncluded($range['start'], $range['end'])) {
+            // Bandingkan per tanggal: jam 10:00 di hari terakhir dinas tetap terhitung.
+            $day = $date->toDateString();
+            if ($day >= $range['start']->toDateString() && $day <= $range['end']->toDateString()) {
                 return true;
             }
         }

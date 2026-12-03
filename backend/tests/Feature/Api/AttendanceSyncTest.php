@@ -59,6 +59,9 @@ class AttendanceSyncTest extends TestCase
             'type' => $deviceType, 'status' => 'active', 'registered_at' => now(),
         ]);
 
+        // Anchor dianggap sah hanya bila dikeluarkan /api/time untuk user ini.
+        $this->actingAs($user, 'sanctum')->getJson('/api/time')->assertOk();
+
         return $user->fresh('employee');
     }
 
@@ -227,6 +230,7 @@ class AttendanceSyncTest extends TestCase
 
     public function test_anchor_with_z_keeps_wib_wall_clock(): void
     {
+        Carbon::setTestNow(Carbon::create(2026, 11, 26, 8, 0, 0, 'Asia/Jakarta'));
         $this->fakeVerify();
         $user = $this->employeeWithFace();
         $uuid = fake()->uuid();
@@ -247,6 +251,44 @@ class AttendanceSyncTest extends TestCase
         $this->assertSame('2026-11-26 14:13:00', $attendance->getRawOriginal('check_in_at'));
         $this->assertSame(373, $attendance->late_minutes);
         $this->assertSame('red', $attendance->late_level);
+    }
+
+    public function test_anchor_not_issued_by_server_marks_suspect(): void
+    {
+        $this->fakeVerify();
+        $user = $this->employeeWithFace();
+        $uuid = fake()->uuid();
+        $anchor = $this->anchor();
+        $anchor['server_time'] = '2026-10-19T07:00:00+07:00'; // jam HP yang dimundurkan
+
+        $this->actingAs($user, 'sanctum')->postJson('/api/attendance/sync', [
+            'anchor' => $anchor,
+            'boot_count' => 1,
+            'items' => [$this->item($uuid, 2000)],
+        ])->assertOk()
+            ->assertJsonPath('data.0.review_flag', true)
+            ->assertJsonPath('data.0.time_trust', 'suspect');
+    }
+
+    public function test_late_sync_replaces_auto_alfa(): void
+    {
+        $this->fakeVerify();
+        $user = $this->employeeWithFace();
+        Attendance::create(['employee_id' => $user->employee->id, 'date' => '2026-10-19', 'is_absent' => true]);
+        $uuid = fake()->uuid();
+
+        $this->actingAs($user, 'sanctum')->postJson('/api/attendance/sync', [
+            'anchor' => $this->anchor(),
+            'boot_count' => 1,
+            'items' => [$this->item($uuid, 2000)],
+        ])->assertOk()
+            ->assertJsonPath('data.0.status', 'updated')
+            ->assertJsonPath('data.0.review_flag', true);
+
+        $attendance = Attendance::firstOrFail();
+        $this->assertFalse($attendance->is_absent);
+        $this->assertNotNull($attendance->check_in_at);
+        $this->assertDatabaseCount('attendances', 1);
     }
 
     public function test_sync_from_backup_device_is_pending(): void

@@ -13,7 +13,8 @@ class DeviceDataSource {
   }) async {
     try {
       final response = await dio.post(
-        '/devices/register',
+        // Backend hanya punya endpoint cadangan; device utama terikat otomatis saat login.
+        '/devices/register-backup',
         data: {
           'device_uid': deviceUid,
           'name': deviceName,

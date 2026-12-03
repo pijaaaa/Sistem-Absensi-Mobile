@@ -9,6 +9,7 @@ use App\Models\LatenessRule;
 use App\Models\LeaveRequest;
 use App\Models\WorkSchedule;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 
 class OfflineSyncService
@@ -21,13 +22,17 @@ class OfflineSyncService
         private Face\FaceServiceClient $face,
     ) {}
 
-    public function serverTime(): array
+    public function serverTime(int $userId): array
     {
         $schedule = WorkSchedule::current();
         $tz = $schedule?->timezone ?? config('app.timezone');
+        $now = Carbon::now($tz);
+
+        // Catat anchor yang benar-benar dikeluarkan server; sync hanya percaya anchor ini.
+        Cache::put($this->anchorKey($userId, $now->timestamp), true, now()->addDays(30));
 
         return [
-            'server_time' => Carbon::now($tz)->toIso8601String(),
+            'server_time' => $now->toIso8601String(),
             'timezone' => $tz,
         ];
     }
@@ -43,15 +48,18 @@ class OfflineSyncService
         $tz = $schedule?->timezone ?? config('app.timezone');
         $anchor = $payload['anchor'];
         $anchorServer = Carbon::parse($anchor['server_time']);
+        // Anchor yang tidak dikeluarkan /time (jam HP, hasil edit) tidak bisa dipercaya.
+        $anchorTrusted = Cache::has($this->anchorKey($employee->user_id, $anchorServer->timestamp));
         if ($anchorServer->year < 2024) {
             $anchorServer = Carbon::now($tz);
         }
-        $bootChanged = (int) $payload['boot_count'] !== (int) $anchor['boot_count'];
+        $timeSuspect = ! $anchorTrusted
+            || (int) $payload['boot_count'] !== (int) $anchor['boot_count'];
 
         $results = [];
 
         foreach ($payload['items'] as $item) {
-            $results[] = $this->syncItem($employee, $item, $anchor, $anchorServer, $bootChanged, $schedule, $tz);
+            $results[] = $this->syncItem($employee, $item, $anchor, $anchorServer, $timeSuspect, $schedule, $tz);
         }
 
         return $results;
@@ -62,7 +70,7 @@ class OfflineSyncService
         array $item,
         array $anchor,
         Carbon $anchorServer,
-        bool $bootChanged,
+        bool $timeSuspect,
         ?WorkSchedule $schedule,
         string $tz,
     ): array {
@@ -88,7 +96,10 @@ class OfflineSyncService
             && $existing->check_in_at !== null
             && $existing->check_out_at === null;
 
-        if ($existing && ! $isUpdate) {
+        // Alfa otomatis (job 00:05) boleh ditimpa absen offline yang telat tersinkron.
+        $replacesAbsent = $existing && $existing->is_absent;
+
+        if ($existing && ! $isUpdate && ! $replacesAbsent) {
             return $this->result($existing, 'skipped_existing');
         }
 
@@ -103,7 +114,7 @@ class OfflineSyncService
 
         $insideArea = $isDinas || $this->insideArea($employee, (float) $item['lat'], (float) $item['lng']);
 
-        $reviewFlag = $bootChanged || ! $insideArea || $device === null;
+        $reviewFlag = $timeSuspect || ! $insideArea || $device === null || $replacesAbsent;
 
         if ($isUpdate && $existing->review_flag) {
             $reviewFlag = true;
@@ -125,7 +136,7 @@ class OfflineSyncService
         $attributes = [
             'date' => $date,
             'is_offline' => true,
-            'time_trust' => $bootChanged ? 'suspect' : 'ok',
+            'time_trust' => $timeSuspect ? 'suspect' : 'ok',
             'client_uuid' => $uuid,
             'device_id' => $device?->id,
             'is_backup_device' => (bool) $isBackup,
@@ -164,10 +175,14 @@ class OfflineSyncService
                 $attributes['late_minutes'],
                 $attributes['late_level'],
             );
-            $attributes['time_trust'] = $bootChanged ? 'suspect' : $existing->time_trust;
+            $attributes['time_trust'] = $timeSuspect ? 'suspect' : $existing->time_trust;
             $attributes['review_flag'] = $reviewFlag;
 
             $existing->fill($attributes)->save();
+            $attendance = $existing->refresh();
+            $status = 'updated';
+        } elseif ($replacesAbsent) {
+            $existing->fill($attributes + ['is_absent' => false])->save();
             $attendance = $existing->refresh();
             $status = 'updated';
         } else {
@@ -197,6 +212,11 @@ class OfflineSyncService
             'review_flag' => $reviewFlag ?? $attendance->review_flag,
             'time_trust' => $attendance->time_trust,
         ];
+    }
+
+    private function anchorKey(?int $userId, int $timestamp): string
+    {
+        return "time_anchor:{$userId}:{$timestamp}";
     }
 
     private function isDinas(Employee $employee, Carbon $moment): bool

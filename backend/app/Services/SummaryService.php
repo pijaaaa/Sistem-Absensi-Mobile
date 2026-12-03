@@ -44,7 +44,8 @@ class SummaryService
                 $timezone = $workSchedule->timezone ?: config('app.timezone', 'Asia/Jakarta');
                 $now = Carbon::now($timezone);
 
-                $cursor = $start->copy();
+                // Hari sebelum karyawan dibuat bukan alfa.
+                $cursor = $start->copy()->max($this->joinedOn($employee) ?? $start);
                 $attendanceByDate = $attendances->keyBy(fn($a) => $a->date->toDateString());
 
                 $maxIterations = 31;
@@ -163,7 +164,7 @@ class SummaryService
 
             $days[] = [
                 'date' => $key,
-                'status' => $this->dayStatus($cursor, $attendance, $leave),
+                'status' => $this->dayStatus($cursor, $attendance, $leave, $this->joinedOn($employee)),
                 'check_in' => $attendance?->check_in_at?->format('H:i'),
                 'check_out' => $attendance?->check_out_at?->format('H:i'),
             ];
@@ -174,7 +175,12 @@ class SummaryService
         return $days;
     }
 
-    private function dayStatus(Carbon $day, ?Attendance $attendance, ?LeaveRequest $leave): string
+    private function joinedOn(Employee $employee): ?Carbon
+    {
+        return $employee->created_at?->copy()->startOfDay();
+    }
+
+    private function dayStatus(Carbon $day, ?Attendance $attendance, ?LeaveRequest $leave, ?Carbon $joined = null): string
     {
         if ($attendance && $attendance->check_in_at) {
             return match (true) {
@@ -194,6 +200,10 @@ class SummaryService
 
         if (! $this->schedule->isWorkday($day)) {
             return 'libur';
+        }
+
+        if ($joined && $day->lt($joined)) {
+            return 'kosong';
         }
 
         try {

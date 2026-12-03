@@ -18,7 +18,8 @@ class ScheduleService
         }
 
         // Carbon dayOfWeek: 0=minggu ... 6=sabtu.
-        if (! in_array($date->dayOfWeek, $schedule->work_days, true)) {
+        // Form web menyimpan hari kerja sebagai string ("1"), seeder sebagai int.
+        if (! in_array($date->dayOfWeek, array_map('intval', $schedule->work_days), true)) {
             return false;
         }
 

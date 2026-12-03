@@ -23,6 +23,9 @@ class DinasServiceTest extends TestCase
         $this->assertTrue($svc->coversDate(
             Carbon::create(2026, 10, 21, 0, 0, 0, 'Asia/Jakarta'), $ranges
         ));
+        $this->assertTrue($svc->coversDate(
+            Carbon::create(2026, 10, 21, 10, 0, 0, 'Asia/Jakarta'), $ranges
+        ));
 
         $this->assertFalse($svc->coversDate(
             Carbon::create(2026, 10, 25, 12, 0, 0, 'Asia/Jakarta'), $ranges

@@ -15,12 +15,12 @@ class AttendanceSyncController extends Controller
         private NotificationService $notifier,
     ) {}
 
-    public function serverTime(): JsonResponse
+    public function serverTime(Request $request): JsonResponse
     {
         return response()->json([
             'success' => true,
             'message' => 'OK',
-            'data' => $this->sync->serverTime(),
+            'data' => $this->sync->serverTime($request->user()->id),
         ]);
     }
 
