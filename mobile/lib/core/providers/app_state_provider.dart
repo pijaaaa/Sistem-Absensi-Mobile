@@ -1,3 +1,4 @@
+import 'package:mobile/core/services/session_manager.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile/core/constants/storage_keys.dart';
 import 'package:mobile/core/network/providers.dart';
@@ -55,11 +56,10 @@ class AppStateNotifier extends StateNotifier<AppState> {
 
   Future<void> initialize() async {
     final p = _getPrefs();
-    final token = p.getString(StorageKeys.accessToken);
     final onboardingDone = p.getBool(StorageKeys.onboardingSeen) ?? false;
 
     state = state.copyWith(
-      isLoggedIn: token != null && token.isNotEmpty,
+      isLoggedIn: SessionManager.hasToken,
       onboardingDone: onboardingDone,
     );
   }
@@ -84,11 +84,7 @@ class AppStateNotifier extends StateNotifier<AppState> {
     state = state.copyWith(isLoggedIn: false);
     // Hapus push token device (via callback yang diset HomeScreen) sebelum clear prefs.
     await onLogout?.call();
-    final p = _getPrefs();
-    await p.remove(StorageKeys.accessToken);
-    await p.remove(StorageKeys.user);
-    await p.remove(StorageKeys.menus);
-    await p.remove(StorageKeys.permissions);
+    await SessionManager.clearAuthData();
   }
 }
 

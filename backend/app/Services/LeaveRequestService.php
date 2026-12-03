@@ -8,6 +8,7 @@ use App\Models\LeaveRequest;
 use App\Models\Setting;
 use App\Models\WorkSchedule;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class LeaveRequestService
@@ -28,7 +29,13 @@ class LeaveRequestService
 
         if ($data['type'] === 'cuti') {
             $days = $this->workingDays($start, $end);
-            $available = $this->availableBalance($employee);
+            // Cuti yang masih pending sudah "memesan" kuota.
+            $pendingDays = $employee->leaveRequests()
+                ->where('type', 'cuti')
+                ->where('status', 'pending')
+                ->get()
+                ->sum(fn (LeaveRequest $r) => $this->workingDays($r->start_date, $r->end_date));
+            $available = max(0, $this->availableBalance($employee) - $pendingDays);
 
             if ($available < $days) {
                 throw ValidationException::withMessages([
@@ -53,13 +60,32 @@ class LeaveRequestService
 
     public function approve(LeaveRequest $request, int $approverId): void
     {
-        if ($request->type === 'cuti') {
-            $days = $this->workingDays($request->start_date, $request->end_date);
-            $balance = $this->balanceFor($request->employee, (int) $request->start_date->year);
-            $balance->increment('used', $days);
-        }
+        // Kunci baris agar dua approve bersamaan tidak memotong saldo dua kali / melebihi kuota.
+        DB::transaction(function () use ($request, $approverId) {
+            $leave = LeaveRequest::lockForUpdate()->findOrFail($request->id);
 
-        $request->update(['status' => 'approved', 'approver_id' => $approverId]);
+            if ($leave->status !== 'pending') {
+                throw ValidationException::withMessages(['status' => 'Pengajuan sudah diputuskan.']);
+            }
+
+            if ($leave->type === 'cuti') {
+                $days = $this->workingDays($leave->start_date, $leave->end_date);
+                $balanceId = $this->balanceFor($leave->employee, (int) $leave->start_date->year)->id;
+                $balance = LeaveBalance::lockForUpdate()->findOrFail($balanceId);
+
+                if ($balance->quota - $balance->used < $days) {
+                    throw ValidationException::withMessages([
+                        'status' => sprintf('Sisa kuota cuti tidak cukup (%d hari tersisa, diminta %d hari).', max(0, $balance->quota - $balance->used), $days),
+                    ]);
+                }
+
+                $balance->increment('used', $days);
+            }
+
+            $leave->update(['status' => 'approved', 'approver_id' => $approverId]);
+        });
+
+        $request->refresh();
     }
 
     public function reject(LeaveRequest $request, int $approverId, ?string $reason): void
@@ -84,6 +110,15 @@ class LeaveRequestService
         }
 
         return $count;
+    }
+
+    /** Hari kerja cuti yang jatuh di dalam [from, to]; aturan sama dengan pemotongan saldo. */
+    public function workingDaysWithin(LeaveRequest $leave, Carbon $from, Carbon $to): int
+    {
+        $start = $leave->start_date->copy()->startOfDay()->max($from->copy()->startOfDay());
+        $end = $leave->end_date->copy()->startOfDay()->min($to->copy()->startOfDay());
+
+        return $start->greaterThan($end) ? 0 : $this->workingDays($start, $end);
     }
 
     public function availableBalance(Employee $employee): int

@@ -197,17 +197,17 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
       ),
     );
 
-    if (!confirmed!) return;
+    // Dialog ditutup dengan tap di luar → null; jangan crash.
+    if (confirmed != true || !context.mounted) return;
 
     final scaffoldMessenger = ScaffoldMessenger.of(context);
+    final errorColor = Theme.of(context).colorScheme.error;
     setState(() => _isSubmitting = true);
     try {
       final dataSource = ref.read(faceDataSourceProvider);
       await dataSource.deleteFace();
-      setState(() {
-        _hasTemplateDownloaded = false;
-      });
       if (mounted) {
+        setState(() => _hasTemplateDownloaded = false);
         scaffoldMessenger.showSnackBar(
           const SnackBar(content: Text('Template wajah berhasil dihapus.')),
         );
@@ -217,7 +217,7 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
         scaffoldMessenger.showSnackBar(
           SnackBar(
             content: Text('Gagal menghapus: ${e.toString()}'),
-            backgroundColor: Theme.of(context).colorScheme.error,
+            backgroundColor: errorColor,
           ),
         );
       }

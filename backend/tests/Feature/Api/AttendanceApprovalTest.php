@@ -110,4 +110,29 @@ class AttendanceApprovalTest extends TestCase
 
         $this->actingAs($karyawan, 'sanctum')->getJson('/api/attendance-approval')->assertStatus(403);
     }
+
+    public function test_hr_can_approve_manager_backup_attendance_from_other_department(): void
+    {
+        $managerA = $this->makeEmployeeUser('manager_department', $this->deptA);
+        $attendance = $this->pendingAttendance($managerA);
+        $hr = $this->makeEmployeeUser('hr', $this->deptB);
+
+        $ids = collect($this->actingAs($hr, 'sanctum')->getJson('/api/attendance-approval')->assertOk()->json('data'))->pluck('id');
+        $this->assertContains($attendance->id, $ids);
+
+        $this->actingAs($hr, 'sanctum')->postJson("/api/attendance-approval/{$attendance->id}/approve")->assertOk();
+        $this->assertSame('approved', $attendance->fresh()->approval_status);
+    }
+
+    public function test_manager_cannot_approve_own_backup_attendance(): void
+    {
+        $managerA = $this->makeEmployeeUser('manager_department', $this->deptA);
+        $attendance = $this->pendingAttendance($managerA);
+
+        $ids = collect($this->actingAs($managerA, 'sanctum')->getJson('/api/attendance-approval')->assertOk()->json('data'))->pluck('id');
+        $this->assertNotContains($attendance->id, $ids);
+
+        $this->actingAs($managerA, 'sanctum')->postJson("/api/attendance-approval/{$attendance->id}/approve")->assertForbidden();
+        $this->assertSame('pending', $attendance->fresh()->approval_status);
+    }
 }

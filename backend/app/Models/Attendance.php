@@ -36,6 +36,13 @@ class Attendance extends Model
         ];
     }
 
+    /** Absen yang sah untuk rekap: bukan yang ditolak approval atau dinyatakan invalid saat review. */
+    public function scopeCounted($query)
+    {
+        return $query->where('approval_status', '!=', 'rejected')
+            ->where(fn ($q) => $q->whereNull('review_status')->orWhere('review_status', '!=', 'invalid'));
+    }
+
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);

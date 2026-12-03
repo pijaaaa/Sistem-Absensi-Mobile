@@ -56,8 +56,24 @@ class User extends Authenticatable
         return $this->hasMany(NotificationPreference::class);
     }
 
+    protected static function booted(): void
+    {
+        // Akun dinonaktifkan → token mobile yang masih login ikut dicabut.
+        static::updated(function (User $user) {
+            if ($user->wasChanged('is_active') && ! $user->is_active) {
+                $user->tokens()->delete();
+            }
+        });
+    }
+
     public function isSuperadmin(): bool
     {
         return $this->role === Role::SUPERADMIN;
+    }
+
+    /** Superadmin & HR memutuskan approval lintas department (mis. absen cadangan manager). */
+    public function approvesAllDepartments(): bool
+    {
+        return in_array($this->role, [Role::SUPERADMIN, Role::HR], true);
     }
 }

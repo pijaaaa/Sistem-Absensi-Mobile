@@ -1,10 +1,9 @@
+import 'package:mobile/core/services/session_manager.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mobile/core/constants/storage_keys.dart';
 import 'package:mobile/core/providers/app_state_provider.dart';
-import 'package:mobile/core/network/providers.dart';
 import 'package:mobile/core/services/push_notification_service.dart';
 import 'package:mobile/core/theme/app_colors.dart';
 import 'package:mobile/core/theme/app_theme.dart';
@@ -283,7 +282,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     try {
       final authRepo = ref.read(authRepositoryProvider);
-      final prefs = ref.read(sharedPreferencesProvider);
       await authRepo
           .login(
             login: _identifierController.text,
@@ -304,7 +302,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         await PushNotificationService.instance.requestPermission(context);
       }
 
-      final token = prefs.getString(StorageKeys.accessToken) ?? '';
+      final token = SessionManager.token ?? '';
       await ref.read(appStateProvider.notifier).loginSuccess(token);
 
       // Menu & permission akan dimuat di HomeScreen via homeInitProvider

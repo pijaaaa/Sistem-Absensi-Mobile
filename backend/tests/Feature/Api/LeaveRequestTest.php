@@ -91,7 +91,7 @@ class LeaveRequestTest extends TestCase
         // 5 hari kerja (Sen-Jum) > saldo 1.
         $this->submit($user, [
             'type' => 'cuti', 'start_date' => '2026-10-19', 'end_date' => '2026-10-23',
-        ])->assertStatus(422)->assertJsonPath('message', 'Validasi gagal.');
+        ])->assertStatus(422)->assertJsonPath('message', 'Pengajuan melebihi sisa kuota cuti Anda (1 hari tersisa, diminta 5 hari).');
     }
 
     public function test_sakit_does_not_deduct_and_allows_backdate(): void
@@ -177,5 +177,29 @@ class LeaveRequestTest extends TestCase
         $this->actingAs($user, 'sanctum')->getJson('/api/leave-balance')
             ->assertOk()
             ->assertJsonPath('data.remaining', 8);
+    }
+
+    public function test_pending_cuti_reserves_quota_and_approve_rechecks_balance(): void
+    {
+        $user = $this->makeEmployeeUser('karyawan', $this->deptA);
+        $manager = $this->makeEmployeeUser('manager_department', $this->deptA);
+        LeaveBalance::create(['employee_id' => $user->employee->id, 'year' => 2026, 'quota' => 4, 'used' => 0]);
+
+        // 3 hari kerja pending → sisa 1, pengajuan 3 hari berikutnya ditolak.
+        $this->submit($user, ['type' => 'cuti', 'start_date' => '2026-10-19', 'end_date' => '2026-10-21'])->assertCreated();
+        $this->submit($user, ['type' => 'cuti', 'start_date' => '2026-10-26', 'end_date' => '2026-10-28'])->assertStatus(422);
+
+        // Dua pengajuan yang lolos dulu (data lama) tetap tidak boleh melebihi kuota saat approve.
+        $extra = LeaveRequest::create([
+            'employee_id' => $user->employee->id,
+            'type' => 'cuti', 'start_date' => '2026-11-02', 'end_date' => '2026-11-04', 'status' => 'pending',
+        ]);
+        $first = LeaveRequest::where('employee_id', $user->employee->id)->where('start_date', '2026-10-19')->firstOrFail();
+
+        $this->actingAs($manager, 'sanctum')->postJson("/api/leave-approval/{$first->id}/approve")->assertOk();
+        $this->actingAs($manager, 'sanctum')->postJson("/api/leave-approval/{$extra->id}/approve")->assertStatus(422);
+
+        $this->assertSame(3, LeaveBalance::where('employee_id', $user->employee->id)->first()->used);
+        $this->assertSame('pending', $extra->fresh()->status);
     }
 }

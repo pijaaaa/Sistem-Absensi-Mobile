@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
+import 'package:mobile/core/constants/storage_keys.dart';
 import 'package:workmanager/workmanager.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
@@ -36,6 +39,17 @@ void callbackDispatcher() {
 
         final prefs = await SharedPreferences.getInstance();
         SessionManager.setPrefs(prefs);
+        await SessionManager.loadToken();
+
+        // Hanya antrean milik user yang sedang login: token yang dipakai adalah token user ini.
+        // Antrean user lain menunggu sampai user itu login lagi.
+        final userJson = prefs.getString(StorageKeys.user);
+        final currentUserId = userJson == null
+            ? null
+            : (jsonDecode(userJson) as Map<String, dynamic>)['id'] as int?;
+        if (!SessionManager.hasToken || currentUserId == null) {
+          return true;
+        }
         final dio = Dio();
         DioClient(dio: dio, prefs: prefs);
         final dataSource = AttendanceDataSource(dio: dio);
@@ -48,17 +62,8 @@ void callbackDispatcher() {
           connectivity: connectivity,
         );
 
-        // Sync pending attendances for all users in background task or skip if userId not bound
-        // Background sync can loop through distinct user IDs present in un-synced items
-        final pendingItems = await database.select(database.offlineAttendances).get();
-        final userIds = pendingItems.map((e) => e.userId).toSet();
-        bool allSuccess = true;
-        for (final uid in userIds) {
-          final res = await offlineService.syncPendingAttendances(uid);
-          if (!res.success) allSuccess = false;
-        }
-
-        return allSuccess;
+        final res = await offlineService.syncPendingAttendances(currentUserId);
+        return res.success;
       }
 
       return true;

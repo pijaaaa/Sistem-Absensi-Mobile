@@ -23,6 +23,7 @@ class SummaryService
         $end = $start->copy()->endOfMonth();
 
         $attendances = $employee->attendances()
+            ->counted()
             ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
             ->get();
 
@@ -121,9 +122,7 @@ class SummaryService
         $leaveDays = ['cuti' => 0, 'sakit' => 0, 'izin' => 0, 'dinas' => 0];
 
         foreach ($leaves as $leave) {
-            $from = max($leave->start_date->day, 1);
-            $to = min($leave->end_date->day, (int) $end->day);
-            $leaveDays[$leave->type] += max(0, $to - $from + 1);
+            $leaveDays[$leave->type] += $this->leave->workingDaysWithin($leave, $start, $end);
         }
 
         return [

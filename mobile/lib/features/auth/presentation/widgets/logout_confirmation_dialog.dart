@@ -47,6 +47,7 @@ Future<void> handleLogoutWithOfflineCheck(BuildContext context, WidgetRef ref, V
 
           // Re-check pending count
           final remaining = await offlineService.getPendingCount(userId);
+          if (!context.mounted) return;
           if (remaining == 0) {
             onConfirmLogout();
           } else {

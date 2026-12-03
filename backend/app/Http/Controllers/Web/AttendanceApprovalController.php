@@ -18,7 +18,9 @@ class AttendanceApprovalController extends Controller
     {
         $attendances = Attendance::with('employee.department')
             ->where('approval_status', 'pending')
-            ->when(! $request->user()->isSuperadmin(), function ($query) use ($request) {
+            // Absen sendiri tidak pernah tampil untuk disetujui sendiri.
+            ->when($request->user()->employee, fn ($q, $me) => $q->where('employee_id', '!=', $me->id))
+            ->when(! $request->user()->approvesAllDepartments(), function ($query) use ($request) {
                 $departmentId = $request->user()->employee?->department_id;
                 $query->whereHas('employee', fn ($q) => $q->where('department_id', $departmentId));
             })
@@ -41,7 +43,10 @@ class AttendanceApprovalController extends Controller
 
     private function decide(Request $request, Attendance $attendance, string $status): RedirectResponse
     {
-        if (! $request->user()->isSuperadmin() && $attendance->employee?->department_id !== $request->user()->employee?->department_id) {
+        $me = $request->user()->employee;
+        abort_if($me && $attendance->employee_id === $me->id, 403, 'Tidak boleh menyetujui absen sendiri.');
+
+        if (! $request->user()->approvesAllDepartments() && $attendance->employee?->department_id !== $me?->department_id) {
             abort(403, 'Hanya manager department yang sama.');
         }
 

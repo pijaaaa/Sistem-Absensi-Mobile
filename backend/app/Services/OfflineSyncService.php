@@ -256,12 +256,17 @@ class OfflineSyncService
         $bytes = $this->decodePhoto($photo);
         $best = null;
 
-        foreach ($templates as $template) {
-            $result = $this->face->verify($bytes, $template->embedding, 'offline.jpg');
+        try {
+            foreach ($templates as $template) {
+                $result = $this->face->verify($bytes, $template->embedding, 'offline.jpg');
 
-            if ($best === null || $result['score'] > $best['score']) {
-                $best = $result;
+                if ($best === null || $result['score'] > $best['score']) {
+                    $best = $result;
+                }
             }
+        } catch (\App\Exceptions\FaceException) {
+            // no_face / service mati: jangan gagalkan seluruh batch; item masuk review.
+            return [null, false];
         }
 
         return [$best['score'], $best['match']];

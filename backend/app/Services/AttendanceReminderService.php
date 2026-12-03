@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Jobs\SendPushNotification;
+use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\LeaveRequest;
 use App\Models\Setting;
@@ -32,27 +32,26 @@ class AttendanceReminderService
         return WorkSchedule::current()?->timezone ?? config('app.timezone');
     }
 
-    /** Karyawan aktif, punya user aktif + setidaknya satu push token, hari kerja, & tidak cuti yang menutupi date. */
-    public function isRequiredToAttend(Employee $employee, CarbonInterface $date): bool
+    /** @var \Illuminate\Support\Collection<int, Attendance> absen hari ini, key employee_id */
+    private $todayAttendances;
+
+    /** @var \Illuminate\Support\Collection<int, int> employee_id yang cuti/sakit/izin/dinas hari ini */
+    private $onLeaveToday;
+
+    /** Muat data hari ini sekali per run, bukan query per karyawan. */
+    private function loadToday(string $today): void
     {
-        $user = $employee->user;
-        if (! $user || ! $user->is_active) {
-            return false;
-        }
+        $this->todayAttendances = Attendance::whereDate('date', $today)->get()->keyBy('employee_id');
+        $this->onLeaveToday = LeaveRequest::where('status', 'approved')
+            ->whereDate('start_date', '<=', $today)
+            ->whereDate('end_date', '>=', $today)
+            ->pluck('employee_id')
+            ->flip();
+    }
 
-        if ($employee->pushTokens()->count() === 0) {
-            return false;
-        }
-
-        if (! $this->schedule->isWorkday($date)) {
-            return false;
-        }
-
-        return ! LeaveRequest::where('employee_id', $employee->id)
-            ->where('status', 'approved')
-            ->whereDate('start_date', '<=', $date)
-            ->whereDate('end_date', '>=', $date)
-            ->exists();
+    private function onLeave(Employee $employee): bool
+    {
+        return $this->onLeaveToday->has($employee->id);
     }
 
     /** @return \Illuminate\Database\Eloquent\Builder<Employee> */
@@ -83,6 +82,13 @@ class AttendanceReminderService
         $start = Carbon::parse($today.' '.$schedule->start_time, $tz);
         $end = Carbon::parse($today.' '.$schedule->end_time, $tz);
 
+        // Hari libur: tidak ada pengingat maupun ringkasan.
+        if (! $this->schedule->isWorkday($now)) {
+            return 0;
+        }
+
+        $this->loadToday($today);
+
         $count = 0;
         if (Setting::get('notif_reminder_enabled', 1)) {
             $count += $this->sendCheckinIfDue($today, $now, $start);
@@ -105,16 +111,15 @@ class AttendanceReminderService
             return 0;
         }
 
-        $date = Carbon::parse($today)->startOfDay($this->tz());
         $count = 0;
 
         foreach ($this->employeesRequired()->get() as $employee) {
-            if (! $this->isRequiredToAttend($employee, $date)) {
+            if ($employee->user->pushTokens->isEmpty() || $this->onLeave($employee)) {
                 continue;
             }
 
             // Sudah absen masuk → skip.
-            if ($employee->attendances()->whereDate('date', $today)->exists()) {
+            if ($this->todayAttendances->has($employee->id)) {
                 continue;
             }
 
@@ -145,7 +150,7 @@ class AttendanceReminderService
         $count = 0;
 
         foreach ($this->employeesRequired()->get() as $employee) {
-            $attendance = $employee->attendances()->whereDate('date', $today)->first();
+            $attendance = $this->todayAttendances->get($employee->id);
             if (! $attendance || ! $attendance->check_in_at || $attendance->check_out_at) {
                 continue;
             }
@@ -178,7 +183,7 @@ class AttendanceReminderService
         $count = 0;
 
         foreach ($this->employeesRequired()->get() as $employee) {
-            $attendance = $employee->attendances()->whereDate('date', $today)->first();
+            $attendance = $this->todayAttendances->get($employee->id);
             if (! $attendance || ! $attendance->check_in_at || $attendance->check_out_at) {
                 continue;
             }
@@ -209,7 +214,6 @@ class AttendanceReminderService
             return 0;
         }
 
-        $date = Carbon::parse($today)->startOfDay($this->tz());
         $count = 0;
 
         foreach (User::where('role', 'manager_department')->with('employee')->get() as $manager) {
@@ -228,14 +232,19 @@ class AttendanceReminderService
             $notYet = 0;
 
             foreach ($required as $employee) {
-                $attendance = $employee->attendances()->whereDate('date', $today)->first();
+                // Yang cuti/sakit/izin/dinas bukan "belum absen".
+                if ($this->onLeave($employee)) {
+                    continue;
+                }
+
+                $attendance = $this->todayAttendances->get($employee->id);
 
                 if (! $attendance || ! $attendance->check_in_at) {
                     $notYet++;
                     continue;
                 }
 
-                if (($attendance->late_minutes ?? 0) > 0 && $this->isRequiredToAttend($employee, $date)) {
+                if (($attendance->late_minutes ?? 0) > 0) {
                     $late++;
                 }
             }

@@ -27,7 +27,8 @@ class NotifyPendingApprovalCommand extends Command
 
         $tz = WorkSchedule::current()?->timezone ?? config('app.timezone');
         $today = Carbon::now($tz)->toDateString();
-        $threshold = Carbon::now($tz)->subHours(24);
+        // created_at tersimpan di zona app (UTC); jangan bandingkan dengan jam WIB.
+        $threshold = now()->subHours(24);
         $count = 0;
 
         $pendingLeaves = LeaveRequest::where('status', 'pending')

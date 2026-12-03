@@ -323,4 +323,19 @@ class AttendanceSyncTest extends TestCase
             'items' => [$item],
         ])->assertOk()->assertJsonPath('data.0.review_flag', true);
     }
+
+    public function test_photo_without_face_goes_to_review_instead_of_failing_batch(): void
+    {
+        Http::fake(['*/verify' => Http::response(['detail' => 'no_face'], 422)]);
+        $user = $this->employeeWithFace();
+        $uuid = fake()->uuid();
+
+        $this->actingAs($user, 'sanctum')->postJson('/api/attendance/sync', [
+            'anchor' => $this->anchor(),
+            'boot_count' => 1,
+            'items' => [$this->item($uuid, 2000)],
+        ])->assertOk()
+            ->assertJsonPath('data.0.status', 'created')
+            ->assertJsonPath('data.0.review_flag', true);
+    }
 }

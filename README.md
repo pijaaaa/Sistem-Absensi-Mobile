@@ -105,6 +105,14 @@ Jalankan scheduler (Windows Task Scheduler atau terminal):
 php artisan schedule:work
 ```
 
+Jalankan juga **queue worker** di terminal terpisah. Semua push notification (reminder, approval,
+hasil sync) dikirim lewat antrean `database`; tanpa worker, notifikasi hanya tersimpan di tabel
+`notifications` dan tidak pernah sampai ke HP:
+
+```
+php artisan queue:work --tries=3
+```
+
 - `app:mark-absentees` (harian 00:05) — tandai alfa hari kerja lewat tanpa absen/izin.
 - `app:purge-expired-face-captures` (harian 01:00) — hapus foto crop > 30 hari (file + baris); template wajah tidak disentuh.
 

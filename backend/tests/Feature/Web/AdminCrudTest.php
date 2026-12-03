@@ -6,6 +6,7 @@ use App\Models\Department;
 use App\Models\Device;
 use App\Models\Employee;
 use App\Models\Holiday;
+use App\Models\LatenessRule;
 use App\Models\Setting;
 use App\Models\WorkLocation;
 use Database\Seeders\ModulePermissionSeeder;
@@ -184,7 +185,16 @@ class AdminCrudTest extends TestCase
 
         $this->assertSame(3, (int) Setting::get('max_backdated_days', 3));
 
-        $this->post('/settings', ['max_backdated_days' => 7])->assertRedirect();
+        $rule = LatenessRule::create(['label' => 'Toleransi', 'from_minute' => 1, 'to_minute' => 5, 'color' => 'green', 'is_counted_late' => false]);
+
+        $this->post('/settings', [
+            'max_backdated_days' => 7,
+            'work_days' => ['1', '2', '3', '4', '5'],
+            'start_time' => '08:00',
+            'end_time' => '17:00',
+            'timezone' => 'Asia/Jakarta',
+            'rules' => [$rule->id => ['label' => 'Toleransi', 'from_minute' => 1, 'to_minute' => 5, 'color' => 'green']],
+        ])->assertSessionHasNoErrors()->assertRedirect();
         $this->assertSame('7', (string) Setting::get('max_backdated_days'));
     }
 

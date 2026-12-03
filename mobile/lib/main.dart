@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
@@ -97,10 +98,9 @@ void main() async {
 
   // Baca onboarding flag dan token sebelum runApp — berikan ke provider sebagai initial value
   final onboardingDonePref = prefs.getBool(StorageKeys.onboardingSeen) ?? false;
-  final tokenPref = prefs.getString(StorageKeys.accessToken);
-  final isLoggedInPref = tokenPref != null && tokenPref.isNotEmpty;
-
   SessionManager.setPrefs(prefs);
+  await SessionManager.loadToken();
+  final isLoggedInPref = SessionManager.hasToken;
    RemoteMessage? initialMessage;
   try {
     initialMessage = await _initializeFirebase(prefs);
@@ -136,10 +136,12 @@ void main() async {
           ],
         );
         final offlineService = container.read(offlineAttendanceServiceProvider);
-        final database = container.read(offlineDatabaseProvider);
-        final pendingItems = await database.select(database.offlineAttendances).get();
-        final userIds = pendingItems.map((e) => e.userId).toSet();
-        for (final uid in userIds) {
+        // Hanya antrean user yang sedang login (token yang terkirim milik user ini).
+        final userJson = prefs.getString(StorageKeys.user);
+        final uid = userJson == null
+            ? null
+            : (jsonDecode(userJson) as Map<String, dynamic>)['id'] as int?;
+        if (SessionManager.hasToken && uid != null) {
           await offlineService.syncPendingAttendances(uid);
         }
       } catch (_) {}

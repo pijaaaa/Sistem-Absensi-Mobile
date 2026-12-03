@@ -13,7 +13,6 @@ class ApiConstants {
   static const me = '/me';
   static const menus = '/me/menus';
   static const permissions = '/me/permissions';
-  static const updateFcmToken = '/auth/fcm-token';
 
   // Face endpoints
   static const faceEnroll = '/face/enroll';
@@ -24,7 +23,4 @@ class ApiConstants {
   static String pushTokenDelete(String token) => '/push-tokens/$token';
 
   static const notificationPreferences = '/me/notification-preferences';
-
-  // Security endpoints
-  static const securityReport = '/security/report';
 }

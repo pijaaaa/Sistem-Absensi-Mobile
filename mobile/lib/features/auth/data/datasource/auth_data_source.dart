@@ -1,3 +1,4 @@
+import 'package:mobile/core/services/session_manager.dart';
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -142,7 +143,7 @@ class AuthDataSourceImpl implements AuthDataSource {
 
   @override
   Future<void> saveToken(String token) async {
-    await prefs.setString(StorageKeys.accessToken, token);
+    await SessionManager.saveToken(token);
   }
 
   @override
@@ -152,7 +153,7 @@ class AuthDataSourceImpl implements AuthDataSource {
 
   @override
   Future<String?> getToken() async {
-    return prefs.getString(StorageKeys.accessToken);
+    return SessionManager.token;
   }
 
   @override
@@ -181,10 +182,7 @@ class AuthDataSourceImpl implements AuthDataSource {
     } catch (_) {
       // Ignore network errors — session clear tetap jalan
     }
-    await prefs.remove(StorageKeys.accessToken);
-    await prefs.remove(StorageKeys.user);
-    await prefs.remove(StorageKeys.menus);
-    await prefs.remove(StorageKeys.permissions);
+    await SessionManager.clearAuthData();
   }
 
   @override

@@ -127,4 +127,15 @@ class AuthTest extends TestCase
 
         $this->withToken($token)->getJson('/api/me')->assertStatus(401);
     }
+
+    public function test_deactivating_user_revokes_tokens(): void
+    {
+        $user = User::create(['name' => 'A', 'email' => 'nonaktif@example.com', 'password' => 'password', 'role' => 'karyawan', 'is_active' => true]);
+        $token = $user->createToken('mobile')->plainTextToken;
+
+        $user->update(['is_active' => false]);
+
+        $this->assertSame(0, $user->tokens()->count());
+        $this->withToken($token)->getJson('/api/me')->assertUnauthorized();
+    }
 }

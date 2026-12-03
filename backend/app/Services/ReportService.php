@@ -12,6 +12,8 @@ use Illuminate\Support\Collection;
 
 class ReportService
 {
+    public function __construct(private LeaveRequestService $leave) {}
+
     /**
      * @param  array<string, mixed>  $filters
      */
@@ -62,6 +64,7 @@ class ReportService
         $ids = $employees->pluck('id');
 
         $attendanceStats = Attendance::query()
+            ->counted()
             ->whereIn('employee_id', $ids)
             ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
             ->selectRaw("employee_id,
@@ -86,9 +89,7 @@ class ReportService
             $leaveDays = ['cuti' => 0, 'sakit' => 0, 'izin' => 0, 'dinas' => 0];
 
             foreach ($leaves->get($employee->id, collect()) as $leave) {
-                $start = $leave->start_date->copy()->max($from);
-                $end = $leave->end_date->copy()->min($to);
-                $leaveDays[$leave->type] += (int) max(0, $start->diffInDays($end) + 1);
+                $leaveDays[$leave->type] += $this->leave->workingDaysWithin($leave, $from, $to);
             }
 
             $employee->setAttribute('stats', [
