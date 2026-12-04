@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile/core/widgets/motion.dart';
@@ -66,7 +67,7 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
     List<Uint8List> capturedSamples = [];
 
     if (!mounted) return;
-    
+
     // Single CameraFaceScreen session with requireLiveness: true executes front -> left -> right challenges & captures photos
     bool? livenessDone = await Navigator.push<bool>(
       context,
@@ -85,7 +86,7 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
 
     if (!mounted) return;
     final goRouter = GoRouter.of(context);
-    
+
     // 3. Multi-pose sample capture and submission to enrollment API
     // 4. Secure local template download & encryption
     final ok = await _submitEnrollmentAndSecureTemplate(capturedSamples);
@@ -95,15 +96,14 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
     }
   }
 
-  Future<bool> _submitEnrollmentAndSecureTemplate(List<Uint8List> photos) async {
+  Future<bool> _submitEnrollmentAndSecureTemplate(
+    List<Uint8List> photos,
+  ) async {
     setState(() => _isSubmitting = true);
     try {
       final dataSource = ref.read(faceDataSourceProvider);
       final response = await dataSource
-          .enroll(
-            photos: photos,
-            modelVersion: faceModelVersion,
-          )
+          .enroll(photos: photos, modelVersion: faceModelVersion)
           .timeout(const Duration(seconds: 45));
 
       if (!mounted) return false;
@@ -118,13 +118,22 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
         const secureStorage = FlutterSecureStorage();
         final jsonString = jsonEncode(templateEmbedding);
         // Encrypt & store locally securely
-        await secureStorage.write(key: 'secure_face_template', value: jsonString);
+        await secureStorage.write(
+          key: 'secure_face_template',
+          value: jsonString,
+        );
         setState(() => _hasTemplateDownloaded = true);
       }
+      // Status "Data Wajah" di Pengaturan ikut diperbarui.
+      ref.invalidate(hasFaceTemplateProvider);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Wajah berhasil didaftarkan ($count sampel) & template terenkripsi lokal.')),
+          SnackBar(
+            content: Text(
+              'Wajah berhasil didaftarkan ($count sampel) & template terenkripsi lokal.',
+            ),
+          ),
         );
       }
 
@@ -166,6 +175,15 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
     return 'Gagal (HTTP ${e.response?.statusCode ?? e.type})';
   }
 
+  /// Kembali ke halaman asal (Pengaturan); Beranda bila dibuka langsung.
+  void _leave() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/home');
+    }
+  }
+
   Future<void> _deleteFace(BuildContext context, WidgetRef ref) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -175,12 +193,11 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
           children: [
             Icon(Icons.warning_rounded, color: AppColors.error, size: 28),
             SizedBox(width: 12),
-            Text('Hapus Template Wajah'),
+            Text('Hapus Data Wajah?'),
           ],
         ),
         content: const Text(
-          'Anda yakin ingin menghapus template wajah? '
-          'Anda perlu mendaftarkan ulang saat ingin absen berbasis wajah.',
+          'Setelah dihapus, Anda tidak bisa absen sampai mendaftarkan wajah lagi.',
         ),
         actions: [
           TextButton(
@@ -189,9 +206,7 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.error,
-            ),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
             child: const Text('Hapus'),
           ),
         ],
@@ -209,8 +224,11 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
       await dataSource.deleteFace();
       if (mounted) {
         setState(() => _hasTemplateDownloaded = false);
+        ref.invalidate(hasFaceTemplateProvider);
         scaffoldMessenger.showSnackBar(
-          const SnackBar(content: Text('Template wajah berhasil dihapus.')),
+          const SnackBar(
+            content: Text('Data wajah dihapus. Daftarkan lagi sebelum absen.'),
+          ),
         );
       }
     } catch (e) {
@@ -242,12 +260,26 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
                 style: TextStyle(height: 1.5),
               ),
               SizedBox(height: 8),
-              Text('• Disimpan terenkripsi di server', style: TextStyle(height: 1.5)),
-              Text('• Digunakan hanya untuk verifikasi absensi', style: TextStyle(height: 1.5)),
-              Text('• Tidak pernah disimpan sebagai foto permanen', style: TextStyle(height: 1.5)),
-              Text('• Dapat dihapus dengan menghubungi admin', style: TextStyle(height: 1.5)),
+              Text(
+                '• Disimpan terenkripsi di server',
+                style: TextStyle(height: 1.5),
+              ),
+              Text(
+                '• Digunakan hanya untuk verifikasi absensi',
+                style: TextStyle(height: 1.5),
+              ),
+              Text(
+                '• Tidak pernah disimpan sebagai foto permanen',
+                style: TextStyle(height: 1.5),
+              ),
+              Text(
+                '• Dapat dihapus dengan menghubungi admin',
+                style: TextStyle(height: 1.5),
+              ),
               SizedBox(height: 12),
-              Text('Dengan menyetujui, Anda setuju data biometrik Anda akan digunakan untuk absensi.'),
+              Text(
+                'Dengan menyetujui, Anda setuju data biometrik Anda akan digunakan untuk absensi.',
+              ),
             ],
           ),
         ),
@@ -258,9 +290,7 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primary,
-            ),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
             child: const Text('Setuju & Lanjut'),
           ),
         ],
@@ -270,9 +300,7 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
     if (accepted != true) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Pendaftaran wajah dibatalkan.'),
-          ),
+          const SnackBar(content: Text('Pendaftaran wajah dibatalkan.')),
         );
       }
       return false;
@@ -331,157 +359,160 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
-        context.go('/home');
+        _leave();
       },
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Daftar Wajah'),
+          title: const Text('Data Wajah'),
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
-            onPressed: () => context.go('/home'),
+            onPressed: _leave,
           ),
-          actions: [
-            if (_hasTemplateDownloaded)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Icon(
-                  Icons.download,
-                  color: AppColors.success,
-                  size: 24,
-                ),
-              ),
-          ],
         ),
-        body: FadeSlideIn(child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
-          children: [
-            Center(
-              child: Container(
-                width: 100,
-                height: 100,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [AppColors.primary, AppColors.primaryDark],
-                  ),
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.12),
-                      blurRadius: 22,
-                      offset: const Offset(0, 10),
+        body: FadeSlideIn(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+            children: [
+              Center(
+                child: Container(
+                  width: 100,
+                  height: 100,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [AppColors.primary, AppColors.primaryDark],
                     ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.face_retouching_natural,
-                  size: 46,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              'Pendaftaran Wajah',
-              style: theme.textTheme.headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.w600),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Satu sesi liveness (toleh kiri-kanan) lalu foto terambil otomatis.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-                height: 1.5,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 24),
-            if (_hasTemplateDownloaded) ...[
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppColors.success.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: AppColors.success.withValues(alpha: 0.25),
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.12),
+                        blurRadius: 22,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.face_retouching_natural,
+                    size: 46,
+                    color: Colors.white,
                   ),
                 ),
-                child: Row(
-                  children: [
-                    Icon(Icons.check_circle, color: AppColors.success, size: 20),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'Template wajah sudah terdaftar. Daftar ulang untuk memperbarui.',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: AppColors.success,
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'Pendaftaran Wajah',
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Satu sesi liveness (toleh kiri-kanan) lalu foto terambil otomatis.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  height: 1.5,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 24),
+              if (_hasTemplateDownloaded) ...[
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppColors.success.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: AppColors.success.withValues(alpha: 0.25),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.check_circle,
+                        color: AppColors.success,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Wajah sudah terdaftar dan siap dipakai untuk absen.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: AppColors.success,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+              Card(
+                margin: EdgeInsets.zero,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      _buildStep(
+                        context,
+                        Icons.face_rounded,
+                        'Hadap depan kamera',
+                        'Posisikan wajah di dalam bingkai',
+                      ),
+                      const Divider(height: 24),
+                      _buildStep(
+                        context,
+                        Icons.turn_right_rounded,
+                        'Toleh ke kanan',
+                        'Ikuti instruksi yang muncul di layar',
+                      ),
+                      const Divider(height: 24),
+                      _buildStep(
+                        context,
+                        Icons.turn_left_rounded,
+                        'Toleh ke kiri',
+                        'Selesaikan tantangan liveness',
+                      ),
+                      const Divider(height: 24),
+                      _buildStep(
+                        context,
+                        Icons.lock_outline_rounded,
+                        'Template terenkripsi',
+                        'Disimpan terenkripsi di server, bukan sebagai foto',
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 28),
+              AppButton(
+                text: _hasTemplateDownloaded
+                    ? 'Daftar Ulang Wajah'
+                    : 'Daftar Wajah',
+                icon: Icons.face_retouching_natural,
+                isLoading: _isSubmitting,
+                onPressed: _isSubmitting ? null : _startEnrollment,
+              ),
+              if (_hasTemplateDownloaded) ...[
+                const SizedBox(height: 32),
+                OutlinedButton.icon(
+                  onPressed: _isSubmitting
+                      ? null
+                      : () => _deleteFace(context, ref),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: theme.colorScheme.error,
+                    side: BorderSide(
+                      color: theme.colorScheme.error.withValues(alpha: 0.5),
+                    ),
+                  ),
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('Hapus Data Wajah'),
+                ),
+              ],
             ],
-            Card(
-              margin: EdgeInsets.zero,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    _buildStep(
-                      context,
-                      Icons.face_rounded,
-                      'Hadap depan kamera',
-                      'Posisikan wajah di dalam bingkai',
-                    ),
-                    const Divider(height: 24),
-                    _buildStep(
-                      context,
-                      Icons.turn_right_rounded,
-                      'Toleh ke kanan',
-                      'Ikuti instruksi yang muncul di layar',
-                    ),
-                    const Divider(height: 24),
-                    _buildStep(
-                      context,
-                      Icons.turn_left_rounded,
-                      'Toleh ke kiri',
-                      'Selesaikan tantangan liveness',
-                    ),
-                    const Divider(height: 24),
-                    _buildStep(
-                      context,
-                      Icons.lock_outline_rounded,
-                      'Template terenkripsi',
-                      'Data wajah disimpan aman di perangkat',
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 28),
-            AppButton(
-              text: 'Daftar Wajah dengan Liveness',
-              icon: Icons.face_retouching_natural,
-              isLoading: _isSubmitting,
-              onPressed: _isSubmitting ? null : _startEnrollment,
-            ),
-            if (_hasTemplateDownloaded) ...[
-              const SizedBox(height: 8),
-              TextButton.icon(
-                onPressed: _isSubmitting ? null : () => _deleteFace(context, ref),
-                icon: Icon(Icons.delete_outline, color: theme.colorScheme.error),
-                label: Text(
-                  'Hapus Wajah',
-                  style: TextStyle(color: theme.colorScheme.error),
-                ),
-              ),
-            ],
-          ],
-        )),
+          ),
+        ),
       ),
     );
   }

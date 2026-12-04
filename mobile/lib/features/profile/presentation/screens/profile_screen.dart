@@ -139,87 +139,8 @@ class ProfileScreen extends ConsumerWidget {
                       onTap: () => context.push('/notification-preferences'),
                     ),
                     const Divider(height: 1),
-                    ListTile(
-                      leading: Icon(
-                        Icons.face_retouching_natural,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                      title: const Text('Daftar Wajah'),
-                      subtitle: const Text('Registrasi wajah untuk absensi'),
-                      trailing: const Icon(Icons.chevron_right, size: 20),
-                      onTap: () => context.push('/enrollment'),
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: Icon(
-                        Icons.face_unlock_outlined,
-                        color: theme.colorScheme.error,
-                      ),
-                      title: Text(
-                        'Hapus Data Wajah',
-                        style: TextStyle(color: theme.colorScheme.error),
-                      ),
-                      subtitle: const Text(
-                        'Reset atau hapus template wajah terdaftar',
-                      ),
-                      onTap: () async {
-                        final confirm = await showDialog<bool>(
-                          context: context,
-                          builder: (context) => AlertDialog(
-                            title: const Text('Hapus Data Wajah'),
-                            content: const Text(
-                              'Apakah Anda yakin ingin menghapus data wajah terdaftar? Anda perlu melakukan registrasi ulang.',
-                            ),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(context, false),
-                                child: const Text('Batal'),
-                              ),
-                              FilledButton(
-                                onPressed: () => Navigator.pop(context, true),
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: theme.colorScheme.error,
-                                ),
-                                child: const Text('Hapus'),
-                              ),
-                            ],
-                          ),
-                        );
-
-                        if (confirm == true && context.mounted) {
-                          try {
-                            showDialog(
-                              context: context,
-                              barrierDismissible: false,
-                              builder: (context) => const Center(
-                                child: CircularProgressIndicator(),
-                              ),
-                            );
-                            final dataSource = ref.read(faceDataSourceProvider);
-                            await dataSource.deleteFace();
-                            if (context.mounted) {
-                              Navigator.pop(context);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Data wajah berhasil dihapus'),
-                                ),
-                              );
-                            }
-                          } catch (e) {
-                            if (context.mounted) {
-                              Navigator.pop(context);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    'Gagal menghapus data wajah: $e',
-                                  ),
-                                ),
-                              );
-                            }
-                          }
-                        }
-                      },
-                    ),
+                    // Satu pintu untuk data wajah: status di sini, daftar/hapus di dalam.
+                    const _FaceDataTile(),
                     const Divider(height: 1),
                     _buildSettingItem(
                       context,
@@ -642,6 +563,31 @@ class _BiometricLockTileState extends ConsumerState<_BiometricLockTile> {
       subtitle: const Text('Minta verifikasi saat membuka aplikasi'),
       value: _enabled,
       onChanged: _toggle,
+    );
+  }
+}
+
+/// Baris "Data Wajah": menampilkan status terdaftar/belum dan membuka
+/// halaman Data Wajah (daftar, daftar ulang, hapus).
+class _FaceDataTile extends ConsumerWidget {
+  const _FaceDataTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final registered = ref.watch(hasFaceTemplateProvider);
+    final (label, color) = switch (registered) {
+      AsyncData(value: true) => ('Terdaftar', AppColors.success),
+      AsyncData(value: false) => ('Belum terdaftar', AppColors.warningYellow),
+      _ => ('Memeriksa...', theme.colorScheme.onSurfaceVariant),
+    };
+
+    return ListTile(
+      leading: const Icon(Icons.face_retouching_natural),
+      title: const Text('Data Wajah'),
+      subtitle: Text(label, style: TextStyle(color: color)),
+      trailing: const Icon(Icons.chevron_right, size: 20),
+      onTap: () => context.push('/enrollment'),
     );
   }
 }

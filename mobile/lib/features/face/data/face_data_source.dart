@@ -101,11 +101,18 @@ class FaceDataSourceImpl implements FaceDataSource {
     if (response.statusCode == 200 && response.data != null) {
       final data = response.data;
 
-      if (data is Map<String, dynamic>) {
-        final embedding = data['embedding'];
-        if (embedding != null) {
-          return (embedding as List).map((e) => (e as num).toDouble()).toList();
-        }
+      // API: { data: { model_version, embeddings: [[...], ...] } }.
+      final payload = data is Map ? (data['data'] ?? data) : null;
+      final embeddings = payload is Map ? payload['embeddings'] : null;
+      if (embeddings is List && embeddings.isNotEmpty && embeddings.first is List) {
+        return (embeddings.first as List)
+            .map((e) => (e as num).toDouble())
+            .toList();
+      }
+      // Format lama: { embedding: [...] }.
+      final embedding = payload is Map ? payload['embedding'] : null;
+      if (embedding is List && embedding.isNotEmpty) {
+        return embedding.map((e) => (e as num).toDouble()).toList();
       }
     }
 
