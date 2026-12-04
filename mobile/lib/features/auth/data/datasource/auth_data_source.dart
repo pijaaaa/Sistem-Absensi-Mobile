@@ -100,6 +100,13 @@ class AuthDataSourceImpl implements AuthDataSource {
       await prefs.setString(StorageKeys.menus, _encodeList(menus));
       return menus;
     } on DioException catch (e) {
+      // Offline / server mati: pakai menu terakhir agar navigasi tidak menyusut.
+      final cached = prefs.getString(StorageKeys.menus);
+      if (e.response == null && cached != null) {
+        return (jsonDecode(cached) as List)
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
+      }
       throw Exception(_formatError(e));
     } catch (e) {
       throw Exception('Gagal memuat menu: $e');
@@ -123,6 +130,10 @@ class AuthDataSourceImpl implements AuthDataSource {
           StorageKeys.permissions, permissions.join(','));
       return permissions;
     } on DioException catch (e) {
+      final cached = prefs.getString(StorageKeys.permissions);
+      if (e.response == null && cached != null) {
+        return cached.split(',').where((p) => p.isNotEmpty).toSet();
+      }
       throw Exception(_formatError(e));
     } catch (e) {
       throw Exception('Gagal memuat permission: $e');

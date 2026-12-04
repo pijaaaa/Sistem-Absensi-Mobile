@@ -196,14 +196,51 @@ class TodayAttendanceCard extends ConsumerWidget {
             ),
           ],
         ),
+        // Server tak terjangkau: tetap bisa absen; status diambil dari antrean offline.
         error: (e, _) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Status server tidak tersedia — menampilkan antrean offline',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: AppColors.error,
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Absen Hari Ini',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                StatusChip(
+                  label: pendingTypes.contains(false)
+                      ? 'Pulang tersimpan'
+                      : pendingTypes.contains(true)
+                          ? 'Masuk tersimpan'
+                          : 'Mode offline',
+                  type: StatusType.pending,
+                ),
+              ],
+            ),
+            const SizedBox(height: AppTheme.spacingSM),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.cloud_off_rounded,
+                  size: 16,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    pendingTypes.isEmpty
+                        ? 'Absen tetap bisa dilakukan. Data disimpan di HP dan dikirim otomatis saat online.'
+                        : 'Absen sudah tersimpan di HP dan akan dikirim otomatis saat online.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: AppTheme.spacingMD),
             _AttendanceActions(

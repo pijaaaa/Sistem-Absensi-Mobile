@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mobile/core/network/providers.dart';
 import 'package:mobile/core/theme/app_colors.dart';
 import 'package:mobile/features/attendance/presentation/providers/attendance_providers.dart';
 import 'package:mobile/features/attendance/presentation/providers/summary_providers.dart';
@@ -46,6 +47,12 @@ class _OfflineSyncBadgeState extends ConsumerState<OfflineSyncBadge> {
 
   @override
   Widget build(BuildContext context) {
+    // Kembali online → muat ulang semua data (Dio baru memicu provider turunannya).
+    ref.listen(isOnlineProvider, (prev, next) {
+      if (prev?.valueOrNull == false && next.valueOrNull == true) {
+        ref.invalidate(dioProvider);
+      }
+    });
     final count = ref.watch(pendingCountProvider).valueOrNull;
     if (count == null) return const SizedBox.shrink();
     // Belum tahu status jaringan → anggap online agar tidak menakut-nakuti.

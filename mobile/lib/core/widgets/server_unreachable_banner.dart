@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile/core/network/dio_client.dart';
 import 'package:mobile/core/network/providers.dart';
+import 'package:mobile/features/attendance/presentation/providers/attendance_providers.dart';
 
 /// Pita di atas navigasi bawah saat server tidak terjangkau, dengan "Coba lagi".
 class ServerUnreachableBanner extends ConsumerStatefulWidget {
@@ -32,11 +33,13 @@ class _ServerUnreachableBannerState
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Tanpa jaringan sama sekali, chip "Offline" di Beranda sudah menjelaskan.
+    final online = ref.watch(isOnlineProvider).valueOrNull ?? true;
     return ValueListenableBuilder<bool>(
       valueListenable: serverUnreachable,
       builder: (context, down, _) => AnimatedSize(
         duration: const Duration(milliseconds: 200),
-        child: !down
+        child: !(down && online)
             ? const SizedBox(width: double.infinity)
             : Material(
                 color: theme.colorScheme.errorContainer,

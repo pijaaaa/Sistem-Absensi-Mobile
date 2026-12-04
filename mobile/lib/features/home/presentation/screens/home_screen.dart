@@ -434,22 +434,43 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ),
           ),
-          error: (e, _) => AppCard(
-            child: Row(
+          error: (e, _) => _unavailableCard(
+            context,
+            'Ringkasan kehadiran belum bisa dimuat',
+          ),
+        );
+      },
+    );
+  }
+
+  /// Data dari server belum bisa dimuat (biasanya offline): netral, bukan merah.
+  Widget _unavailableCard(BuildContext context, String title) {
+    final theme = Theme.of(context);
+    return AppCard(
+      child: Row(
+        children: [
+          Icon(
+            Icons.cloud_off_rounded,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.error_outline, color: AppColors.error),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'Gagal memuat ringkasan kehadiran',
-                    style: Theme.of(context).textTheme.bodySmall,
+                Text(title, style: theme.textTheme.bodyMedium),
+                const SizedBox(height: 2),
+                Text(
+                  'Tarik layar ke bawah untuk memuat ulang saat online',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
             ),
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 
@@ -564,7 +585,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             borderRadius: BorderRadius.circular(AppTheme.radiusLG),
           ),
           error: (error, stack) =>
-              AppCard(child: const Text('Gagal memuat aktivitas.')),
+              _unavailableCard(context, 'Aktivitas belum bisa dimuat'),
         );
       },
     );
@@ -574,6 +595,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return Consumer(
       builder: (context, ref, _) {
         final items = ref.watch(myRequestsProvider);
+        // Gagal muat ≠ belum ada pengajuan.
+        if (ref.watch(leaveRequestsProvider(LeaveRequestsParams())).hasError) {
+          return _unavailableCard(context, 'Pengajuan belum bisa dimuat');
+        }
         if (items.isEmpty) {
           return AppCard(
             child: Row(
