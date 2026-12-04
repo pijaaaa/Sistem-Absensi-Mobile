@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:mobile/core/widgets/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -248,11 +250,33 @@ class _FormTabState extends ConsumerState<_FormTab> {
                 _buildTypeChip('dinas', 'Dinas'),
               ],
             ),
+            if (_selectedType != 'cuti') ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Icon(
+                    Icons.info_outline_rounded,
+                    size: 16,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      '${_getTypeLabel()} tidak memotong sisa cuti.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: 20),
 
             AppTextField(
               controller: _startDateController,
               labelText: 'Tanggal Mulai',
+              hintText: 'Pilih tanggal',
               prefixIcon: Icons.calendar_today,
               readOnly: true,
               onTap: _selectStartDate,
@@ -267,6 +291,7 @@ class _FormTabState extends ConsumerState<_FormTab> {
             AppTextField(
               controller: _endDateController,
               labelText: 'Tanggal Akhir',
+              hintText: 'Pilih tanggal',
               prefixIcon: Icons.calendar_today,
               readOnly: true,
               onTap: _selectEndDate,
@@ -296,32 +321,19 @@ class _FormTabState extends ConsumerState<_FormTab> {
             ),
             const SizedBox(height: 20),
 
-            if (_selectedType == 'sakit')
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Lampiran (Opsional)',
-                    style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: _pickAttachment,
-                    icon: const Icon(Icons.attach_file),
-                    label: Text(_attachmentPath == null
-                        ? 'Pilih File'
-                        : 'File dipilih'),
-                  ),
-                  if (_attachmentPath != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8.0),
-                      child: Text(
-                        _attachmentPath!.split('/').last,
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ),
-                ],
+            if (_selectedType == 'sakit') ...[
+              Text(
+                'Surat Dokter (Opsional)',
+                style: theme.textTheme.bodyMedium
+                    ?.copyWith(fontWeight: FontWeight.w600),
               ),
+              const SizedBox(height: 8),
+              _AttachmentPicker(
+                path: _attachmentPath,
+                onPick: _pickAttachment,
+                onRemove: () => setState(() => _attachmentPath = null),
+              ),
+            ],
             if (_selectedType == 'sakit') const SizedBox(height: 20),
 
             if (_startDate != null && _endDate != null)
@@ -343,6 +355,32 @@ class _FormTabState extends ConsumerState<_FormTab> {
                       'Durasi',
                       '${_calculateWorkingDays()} hari kerja',
                     ),
+                    if (_selectedType == 'cuti')
+                      ...balanceAsync.maybeWhen(
+                        data: (balance) {
+                          final after =
+                              balance.remaining - _calculateWorkingDays();
+                          return [
+                            _buildInfoRow(
+                              context,
+                              'Sisa cuti setelahnya',
+                              '${after < 0 ? 0 : after} hari',
+                            ),
+                            if (after < 0)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: Text(
+                                  'Sisa cuti tidak cukup (kurang ${-after} hari). '
+                                  'Kurangi tanggal atau pilih jenis lain.',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: AppColors.error,
+                                  ),
+                                ),
+                              ),
+                          ];
+                        },
+                        orElse: () => const <Widget>[],
+                      ),
                   ],
                 ),
               ),
@@ -383,13 +421,18 @@ class _FormTabState extends ConsumerState<_FormTab> {
   Widget _buildTypeChip(String type, String label) {
     final isSelected = _selectedType == type;
     final theme = Theme.of(context);
+    // Hijau brand terlalu gelap untuk teks di mode gelap.
+    final accent = theme.brightness == Brightness.dark
+        ? AppColors.primaryMuted
+        : theme.colorScheme.primary;
     return ChoiceChip(
       label: Text(label),
       selected: isSelected,
       onSelected: (_) => setState(() => _selectedType = type),
-      selectedColor: theme.colorScheme.primary.withValues(alpha: 0.2),
+      selectedColor: accent.withValues(alpha: 0.2),
+      checkmarkColor: accent,
       labelStyle: TextStyle(
-        color: isSelected ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,
+        color: isSelected ? accent : theme.colorScheme.onSurfaceVariant,
         fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
       ),
       backgroundColor: Colors.transparent,
@@ -397,7 +440,7 @@ class _FormTabState extends ConsumerState<_FormTab> {
         borderRadius: BorderRadius.circular(999),
         side: BorderSide(
           color: isSelected
-              ? theme.colorScheme.primary
+              ? accent
               : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.3),
         ),
       ),
@@ -473,12 +516,37 @@ class _FormTabState extends ConsumerState<_FormTab> {
   }
 
   Future<void> _pickAttachment() async {
-    final picker = ImagePicker();
-    final result = await picker.pickImage(source: ImageSource.gallery);
-    if (result != null) {
-      setState(() {
-        _attachmentPath = result.path;
-      });
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Foto dengan kamera'),
+              onTap: () => Navigator.pop(context, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Pilih dari galeri'),
+              onTap: () => Navigator.pop(context, ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null) return;
+    // Dikecilkan agar jauh di bawah batas server 5 MB, tulisan tetap terbaca.
+    final result = await ImagePicker().pickImage(
+      source: source,
+      maxWidth: 1600,
+      maxHeight: 1600,
+      imageQuality: 80,
+    );
+    if (result != null && mounted) {
+      setState(() => _attachmentPath = result.path);
     }
   }
 
@@ -522,5 +590,100 @@ class _FormTabState extends ConsumerState<_FormTab> {
         );
       }
     }
+  }
+}
+
+/// Kotak lampiran: ajakan memilih foto, atau pratinjau + tombol ganti/hapus.
+class _AttachmentPicker extends StatelessWidget {
+  final String? path;
+  final VoidCallback onPick;
+  final VoidCallback onRemove;
+
+  const _AttachmentPicker({
+    required this.path,
+    required this.onPick,
+    required this.onRemove,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final border = BorderSide(color: theme.dividerColor.withValues(alpha: 0.6));
+    final picked = path;
+
+    if (picked == null) {
+      return Material(
+        color: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: border,
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onPick,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.add_a_photo_outlined,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Tambah foto surat', style: theme.textTheme.bodyMedium),
+                      Text(
+                        'Dari kamera atau galeri',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        border: Border.fromBorderSide(border),
+      ),
+      padding: const EdgeInsets.all(8),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Image.file(
+              File(picked),
+              width: 64,
+              height: 64,
+              fit: BoxFit.cover,
+              cacheWidth: 192,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'Foto surat terlampir',
+              style: theme.textTheme.bodyMedium,
+            ),
+          ),
+          TextButton(onPressed: onPick, child: const Text('Ganti')),
+          IconButton(
+            tooltip: 'Hapus lampiran',
+            onPressed: onRemove,
+            icon: Icon(Icons.close_rounded, color: theme.colorScheme.error),
+          ),
+        ],
+      ),
+    );
   }
 }
