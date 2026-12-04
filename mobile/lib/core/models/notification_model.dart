@@ -20,7 +20,10 @@ class NotificationModel {
       id: json['id'] ?? 0,
       title: json['title'] ?? '',
       body: json['body'] ?? '',
-      dataJson: json['data_json'] is Map ? json['data_json'] as Map<String, dynamic> : null,
+      // API mengirim `data`; `data_json` tetap didukung untuk cache lama.
+      dataJson: (json['data'] ?? json['data_json']) is Map
+          ? Map<String, dynamic>.from((json['data'] ?? json['data_json']) as Map)
+          : null,
       readAt: json['read_at'] != null ? DateTime.parse(json['read_at']) : null,
       createdAt: json['created_at'] != null ? DateTime.parse(json['created_at']) : DateTime.now(),
     );

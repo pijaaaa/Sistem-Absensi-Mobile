@@ -1,3 +1,4 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile/core/widgets/app_card.dart';
 import 'package:flutter/services.dart';
@@ -76,9 +77,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final offlineQueueAsync = ref.watch(offlineQueueListProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Riwayat Absensi'),
-      ),
+      appBar: AppBar(title: const Text('Riwayat Absensi')),
       body: Column(
         children: [
           // Month Picker
@@ -107,10 +106,13 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           // Offline Queue Navigation Card
-                          _OfflineQueueNavigationCard(count: offlineItems.length),
+                          _OfflineQueueNavigationCard(
+                            count: offlineItems.length,
+                          ),
 
                           // Calendar Grid
                           _calendar(context, summary),
+                          _WeeklyChart(month: _currentMonth, summary: summary),
                           const SizedBox(height: 16),
                           // Month Summary Card
                           _MonthSummaryCard(summary: summary),
@@ -127,9 +129,15 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                 padding: const EdgeInsets.all(16.0),
                 child: Column(
                   children: [
-                    SkeletonLoader(height: 320, borderRadius: BorderRadius.circular(20)),
+                    SkeletonLoader(
+                      height: 320,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
                     const SizedBox(height: 16),
-                    SkeletonLoader(height: 200, borderRadius: BorderRadius.circular(20)),
+                    SkeletonLoader(
+                      height: 200,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
                   ],
                 ),
               ),
@@ -144,7 +152,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     );
   }
 
-  Widget _buildSummaryContent(BuildContext context, AttendanceSummaryModel summary) {
+  Widget _buildSummaryContent(
+    BuildContext context,
+    AttendanceSummaryModel summary,
+  ) {
     return RefreshIndicator(
       onRefresh: () async {
         ref.invalidate(monthlySummaryProvider);
@@ -154,6 +165,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         child: Column(
           children: [
             _calendar(context, summary),
+            _WeeklyChart(month: _currentMonth, summary: summary),
             const SizedBox(height: 16),
             _MonthSummaryCard(summary: summary),
             const SizedBox(height: 24),
@@ -163,7 +175,11 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     );
   }
 
-  void _showAttendanceDetail(BuildContext context, DateTime date, DayStatus? status) {
+  void _showAttendanceDetail(
+    BuildContext context,
+    DateTime date,
+    DayStatus? status,
+  ) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -172,14 +188,16 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   }
 }
 
-final offlineQueueListProvider = FutureProvider<List<OfflineAttendance>>((ref) async {
+final offlineQueueListProvider = FutureProvider<List<OfflineAttendance>>((
+  ref,
+) async {
   final db = ref.watch(offlineDatabaseProvider);
   return await (db.select(db.offlineAttendances)).get();
 });
 
 class _OfflineQueueNavigationCard extends ConsumerWidget {
   final int count;
-  
+
   const _OfflineQueueNavigationCard({required this.count});
 
   @override
@@ -192,47 +210,47 @@ class _OfflineQueueNavigationCard extends ConsumerWidget {
       child: AppCard(
         onTap: () => context.push('/offline-history'),
         child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: hasPending 
-                      ? AppColors.warningYellow.withValues(alpha: 0.15) 
-                      : AppColors.success.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  hasPending ? Icons.cloud_queue : Icons.cloud_done,
-                  color: hasPending ? AppColors.warningYellow : AppColors.success,
-                  size: 24,
-                ),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: hasPending
+                    ? AppColors.warningYellow.withValues(alpha: 0.15)
+                    : AppColors.success.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(12),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Antrean & Riwayat Offline',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      hasPending 
-                          ? '$count antrean menunggu sinkronisasi' 
-                          : 'Semua tersinkron',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
+              child: Icon(
+                hasPending ? Icons.cloud_queue : Icons.cloud_done,
+                color: hasPending ? AppColors.warningYellow : AppColors.success,
+                size: 24,
               ),
-              const Icon(Icons.chevron_right, size: 20),
-            ],
-          ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Antrean & Riwayat Offline',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    hasPending
+                        ? '$count antrean menunggu sinkronisasi'
+                        : 'Semua tersinkron',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, size: 20),
+          ],
+        ),
       ),
     );
   }
@@ -255,40 +273,90 @@ class _MonthSummaryCard extends StatelessWidget {
           children: [
             Text(
               'Ringkasan Bulan Ini',
-              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 16),
-            _ShareBar(parts: [
-              (summary.totalPresent - summary.totalLate, AppColors.success),
-              (summary.totalLate, AppColors.warningYellow),
-              (summary.totalLeave, AppColors.info),
-              (summary.totalSick, AppColors.purple),
-              (summary.totalPermission, AppColors.cyan),
-              (summary.totalDinas, AppColors.teal),
-              (summary.totalAbsent, AppColors.alpha),
-            ]),
+            _ShareBar(
+              parts: [
+                (summary.totalPresent - summary.totalLate, AppColors.success),
+                (summary.totalLate, AppColors.warningYellow),
+                (summary.totalLeave, AppColors.info),
+                (summary.totalSick, AppColors.purple),
+                (summary.totalPermission, AppColors.cyan),
+                (summary.totalDinas, AppColors.teal),
+                (summary.totalAbsent, AppColors.alpha),
+              ],
+            ),
             const SizedBox(height: 12),
-            _buildSummaryRow(context, 'Hadir', '${summary.totalPresent} hari', AppColors.success),
-            _buildSummaryRow(context, 'Telat', '${summary.totalLate} hari · ${summary.totalMinutesLate} mnt', AppColors.warningYellow),
-            _buildSummaryRow(context, 'Cuti', '${summary.totalLeave} hari', AppColors.info),
-            _buildSummaryRow(context, 'Sakit', '${summary.totalSick} hari', AppColors.purple),
-            _buildSummaryRow(context, 'Izin', '${summary.totalPermission} hari', AppColors.cyan),
-            _buildSummaryRow(context, 'Dinas', '${summary.totalDinas} hari', AppColors.teal),
-            _buildSummaryRow(context, 'Alfa', '${summary.totalAbsent} hari', AppColors.alpha, last: true),
+            _buildSummaryRow(
+              context,
+              'Hadir',
+              '${summary.totalPresent} hari',
+              AppColors.success,
+            ),
+            _buildSummaryRow(
+              context,
+              'Telat',
+              '${summary.totalLate} hari · ${summary.totalMinutesLate} mnt',
+              AppColors.warningYellow,
+            ),
+            _buildSummaryRow(
+              context,
+              'Cuti',
+              '${summary.totalLeave} hari',
+              AppColors.info,
+            ),
+            _buildSummaryRow(
+              context,
+              'Sakit',
+              '${summary.totalSick} hari',
+              AppColors.purple,
+            ),
+            _buildSummaryRow(
+              context,
+              'Izin',
+              '${summary.totalPermission} hari',
+              AppColors.cyan,
+            ),
+            _buildSummaryRow(
+              context,
+              'Dinas',
+              '${summary.totalDinas} hari',
+              AppColors.teal,
+            ),
+            _buildSummaryRow(
+              context,
+              'Alfa',
+              '${summary.totalAbsent} hari',
+              AppColors.alpha,
+              last: true,
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildSummaryRow(BuildContext context, String label, String value, Color color, {bool last = false}) {
+  Widget _buildSummaryRow(
+    BuildContext context,
+    String label,
+    String value,
+    Color color, {
+    bool last = false,
+  }) {
     final theme = Theme.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
         border: last
             ? null
-            : Border(bottom: BorderSide(color: theme.dividerColor.withValues(alpha: 0.6))),
+            : Border(
+                bottom: BorderSide(
+                  color: theme.dividerColor.withValues(alpha: 0.6),
+                ),
+              ),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -307,9 +375,9 @@ class _MonthSummaryCard extends StatelessWidget {
           Text(
             value,
             style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
+              fontWeight: FontWeight.w600,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ],
       ),
@@ -334,9 +402,7 @@ class _MonthHeader extends StatelessWidget implements PreferredSizeWidget {
       decoration: BoxDecoration(
         color: AppColors.primary.withValues(alpha: isDark ? 0.18 : 0.07),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.15),
-        ),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.15)),
       ),
       child: Row(
         children: [
@@ -424,17 +490,19 @@ class _CalendarGrid extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab']
-                .map((d) => SizedBox(
-                      width: 40,
-                      child: Text(
-                        d,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
-                        ),
+                .map(
+                  (d) => SizedBox(
+                    width: 40,
+                    child: Text(
+                      d,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
                       ),
-                    ))
+                    ),
+                  ),
+                )
                 .toList(),
           ),
           const SizedBox(height: 8),
@@ -450,22 +518,29 @@ class _CalendarGrid extends StatelessWidget {
             itemBuilder: (context, index) {
               final dayNumber = index - startWeekday + 1;
               final isCurrentMonth = dayNumber > 0 && dayNumber <= daysInMonth;
-              
+
               if (!isCurrentMonth) {
                 return const SizedBox.shrink();
               }
 
-              final dateStr = '${month.year}-${month.month.toString().padLeft(2, '0')}-${dayNumber.toString().padLeft(2, '0')}';
+              final dateStr =
+                  '${month.year}-${month.month.toString().padLeft(2, '0')}-${dayNumber.toString().padLeft(2, '0')}';
               final status = calendar[dateStr];
               final statusColor = _getStatusColor(status?.status);
               final hasStatus = statusColor != null;
-              final isToday = dayNumber == DateTime.now().day && month.month == DateTime.now().month && month.year == DateTime.now().year;
+              final isToday =
+                  dayNumber == DateTime.now().day &&
+                  month.month == DateTime.now().month &&
+                  month.year == DateTime.now().year;
 
               return InkResponse(
                 radius: 22,
                 onTap: () {
                   HapticFeedback.selectionClick();
-                  onDateSelected(DateTime(month.year, month.month, dayNumber), status);
+                  onDateSelected(
+                    DateTime(month.year, month.month, dayNumber),
+                    status,
+                  );
                 },
                 child: Container(
                   alignment: Alignment.center,
@@ -476,17 +551,24 @@ class _CalendarGrid extends StatelessWidget {
                       color: hasStatus ? statusColor : Colors.transparent,
                       shape: BoxShape.circle,
                       border: isToday
-                          ? Border.all(color: theme.colorScheme.primary, width: 2)
+                          ? Border.all(
+                              color: theme.colorScheme.primary,
+                              width: 2,
+                            )
                           : null,
                     ),
                     child: Center(
                       child: Text(
                         '$dayNumber',
                         style: TextStyle(
-                          color: hasStatus 
-                              ? Colors.white 
-                              : (isToday ? theme.colorScheme.primary : theme.colorScheme.onSurface),
-                          fontWeight: isToday ? FontWeight.w600 : FontWeight.normal,
+                          color: hasStatus
+                              ? Colors.white
+                              : (isToday
+                                    ? theme.colorScheme.primary
+                                    : theme.colorScheme.onSurface),
+                          fontWeight: isToday
+                              ? FontWeight.w600
+                              : FontWeight.normal,
                         ),
                       ),
                     ),
@@ -584,7 +666,9 @@ class _AttendanceDetailSheet extends StatelessWidget {
                   children: [
                     Text(
                       DateFormat('dd MMMM yyyy', 'id_ID').format(date),
-                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     StatusChip(
                       label: _getStatusLabel(statusType),
@@ -604,9 +688,19 @@ class _AttendanceDetailSheet extends StatelessWidget {
                       : 'Tepat waktu',
                 ),
                 if (status?.isDinas == true)
-                  _buildDetailRow(context, 'Keterangan', 'Dinas Luar Kota', AppColors.teal),
+                  _buildDetailRow(
+                    context,
+                    'Keterangan',
+                    'Dinas Luar Kota',
+                    AppColors.teal,
+                  ),
                 if (status?.isOffline == true)
-                  _buildDetailRow(context, 'Mode', 'Tercatat Offline', AppColors.warningYellow),
+                  _buildDetailRow(
+                    context,
+                    'Mode',
+                    'Tercatat Offline',
+                    AppColors.warningYellow,
+                  ),
               ],
             ),
           ),
@@ -615,14 +709,24 @@ class _AttendanceDetailSheet extends StatelessWidget {
     );
   }
 
-  Widget _buildDetailRow(BuildContext context, String label, String value, [Color? color]) {
+  Widget _buildDetailRow(
+    BuildContext context,
+    String label,
+    String value, [
+    Color? color,
+  ]) {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          Text(
+            label,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
           Text(
             value,
             style: theme.textTheme.bodyMedium?.copyWith(
@@ -637,33 +741,54 @@ class _AttendanceDetailSheet extends StatelessWidget {
 
   String _getStatusLabel(String status) {
     switch (status) {
-      case 'present': return 'Hadir';
-      case 'late_tolerance': return 'Toleransi Telat';
-      case 'late_yellow': return 'Telat (Kuning)';
-      case 'late_red': return 'Telat (Merah)';
-      case 'leave': return 'Cuti';
-      case 'sick': return 'Sakit';
-      case 'permission': return 'Izin';
-      case 'dinas': return 'Dinas';
-      case 'holiday': return 'Libur';
-      case 'absent': return 'Alfa';
-      default: return 'Belum ada data';
+      case 'present':
+        return 'Hadir';
+      case 'late_tolerance':
+        return 'Toleransi Telat';
+      case 'late_yellow':
+        return 'Telat (Kuning)';
+      case 'late_red':
+        return 'Telat (Merah)';
+      case 'leave':
+        return 'Cuti';
+      case 'sick':
+        return 'Sakit';
+      case 'permission':
+        return 'Izin';
+      case 'dinas':
+        return 'Dinas';
+      case 'holiday':
+        return 'Libur';
+      case 'absent':
+        return 'Alfa';
+      default:
+        return 'Belum ada data';
     }
   }
 
   StatusType _getStatusType(String status) {
     switch (status) {
       case 'present':
-      case 'late_tolerance': return StatusType.present;
-      case 'late_yellow': return StatusType.lateYellow;
-      case 'late_red': return StatusType.lateRed;
-      case 'leave': return StatusType.leave;
-      case 'sick': return StatusType.sick;
-      case 'permission': return StatusType.permission;
-      case 'dinas': return StatusType.dinas;
-      case 'holiday': return StatusType.holiday;
-      case 'absent': return StatusType.absent;
-      default: return StatusType.offline;
+      case 'late_tolerance':
+        return StatusType.present;
+      case 'late_yellow':
+        return StatusType.lateYellow;
+      case 'late_red':
+        return StatusType.lateRed;
+      case 'leave':
+        return StatusType.leave;
+      case 'sick':
+        return StatusType.sick;
+      case 'permission':
+        return StatusType.permission;
+      case 'dinas':
+        return StatusType.dinas;
+      case 'holiday':
+        return StatusType.holiday;
+      case 'absent':
+        return StatusType.absent;
+      default:
+        return StatusType.offline;
     }
   }
 }
@@ -699,9 +824,12 @@ class _ShareBar extends StatelessWidget {
                         ),
                       ),
                     Flexible(
-                      flex: ((1 - t) * 100 * visible.fold<int>(0, (a, p) => a + p.$1))
-                          .round()
-                          .clamp(0, 1 << 30),
+                      flex:
+                          ((1 - t) *
+                                  100 *
+                                  visible.fold<int>(0, (a, p) => a + p.$1))
+                              .round()
+                              .clamp(0, 1 << 30),
                       child: ColoredBox(color: track),
                     ),
                   ],
@@ -728,9 +856,8 @@ class _CalendarLegend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        );
+    final style = Theme.of(context).textTheme.bodySmall
+        ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Wrap(
       spacing: 12,
       runSpacing: 6,
@@ -751,5 +878,195 @@ class _CalendarLegend extends StatelessWidget {
           ),
       ],
     );
+  }
+}
+
+/// Grafik batang bertumpuk: komposisi kehadiran per minggu dalam bulan ini.
+class _WeeklyChart extends StatelessWidget {
+  final DateTime month;
+  final AttendanceSummaryModel summary;
+
+  const _WeeklyChart({required this.month, required this.summary});
+
+  static const _series = [
+    ('Tepat waktu', AppColors.success),
+    ('Telat', AppColors.warningYellow),
+    ('Izin/Cuti', AppColors.info),
+    ('Alfa', AppColors.alpha),
+  ];
+
+  /// Indeks seri untuk status kalender; null = tidak dihitung (libur/kosong).
+  static int? _seriesOf(String status) => switch (status) {
+    'hadir' || 'present' || 'late_tolerance' => 0,
+    'telat_kuning' || 'telat_merah' || 'late_yellow' || 'late_red' => 1,
+    'cuti' ||
+    'sakit' ||
+    'izin' ||
+    'dinas' ||
+    'leave' ||
+    'sick' ||
+    'permission' => 2,
+    'alfa' || 'absent' => 3,
+    _ => null,
+  };
+
+  /// counts[minggu][seri], minggu dimulai Senin.
+  List<List<int>> _weeklyCounts() {
+    final firstOffset = DateTime(month.year, month.month, 1).weekday - 1;
+    final days = DateUtils.getDaysInMonth(month.year, month.month);
+    final weeks = ((firstOffset + days) / 7).ceil();
+    final counts = List.generate(weeks, (_) => List.filled(4, 0));
+    for (var d = 1; d <= days; d++) {
+      final key =
+          '${month.year}-${month.month.toString().padLeft(2, '0')}-${d.toString().padLeft(2, '0')}';
+      final series = _seriesOf(summary.calendar[key]?.status ?? '');
+      if (series != null) counts[(firstOffset + d - 1) ~/ 7][series]++;
+    }
+    return counts;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final counts = _weeklyCounts();
+    final hasData = counts.any((w) => w.any((c) => c > 0));
+    final muted = theme.colorScheme.onSurfaceVariant;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+      child: AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Kehadiran per Minggu',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 160,
+              child: !hasData
+                  ? Center(
+                      child: Text(
+                        'Belum ada data bulan ini',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: muted,
+                        ),
+                      ),
+                    )
+                  : BarChart(
+                      BarChartData(
+                        maxY: 5,
+                        alignment: BarChartAlignment.spaceAround,
+                        borderData: FlBorderData(show: false),
+                        gridData: FlGridData(
+                          drawVerticalLine: false,
+                          horizontalInterval: 1,
+                          getDrawingHorizontalLine: (_) => FlLine(
+                            color: theme.dividerColor.withValues(alpha: 0.6),
+                            strokeWidth: 1,
+                          ),
+                        ),
+                        barTouchData: BarTouchData(enabled: false),
+                        titlesData: FlTitlesData(
+                          topTitles: const AxisTitles(),
+                          rightTitles: const AxisTitles(),
+                          leftTitles: AxisTitles(
+                            sideTitles: SideTitles(
+                              showTitles: true,
+                              interval: 1,
+                              reservedSize: 24,
+                              getTitlesWidget: (value, meta) => SideTitleWidget(
+                                meta: meta,
+                                child: Text(
+                                  value.toInt().toString(),
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: muted,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          bottomTitles: AxisTitles(
+                            sideTitles: SideTitles(
+                              showTitles: true,
+                              getTitlesWidget: (value, meta) => SideTitleWidget(
+                                meta: meta,
+                                child: Text(
+                                  'Mg ${value.toInt() + 1}',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: muted,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        barGroups: [
+                          for (var w = 0; w < counts.length; w++)
+                            BarChartGroupData(
+                              x: w,
+                              barRods: [
+                                BarChartRodData(
+                                  toY: counts[w]
+                                      .fold<int>(0, (a, b) => a + b)
+                                      .toDouble(),
+                                  width: 18,
+                                  color: Colors.transparent,
+                                  borderRadius: BorderRadius.circular(4),
+                                  rodStackItems: _stack(counts[w]),
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 12,
+              runSpacing: 6,
+              children: [
+                for (final (label, color) in _series)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: color,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        label,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: muted,
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<BarChartRodStackItem> _stack(List<int> week) {
+    final items = <BarChartRodStackItem>[];
+    var from = 0.0;
+    for (var i = 0; i < week.length; i++) {
+      if (week[i] == 0) continue;
+      final to = from + week[i];
+      items.add(BarChartRodStackItem(from, to, _series[i].$2));
+      from = to;
+    }
+    return items;
   }
 }

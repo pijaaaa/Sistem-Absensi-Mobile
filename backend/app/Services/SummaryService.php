@@ -142,6 +142,9 @@ class SummaryService
             'libur' => $this->nonWorkingDays($start, $end),
             'alfa' => $absents->count() + $autoAlfa,
             'sisa_cuti' => $this->leave->availableBalance($employee),
+            // Jam kerja aktif, agar app tidak menulis 08:00–17:00 secara statis.
+            'jam_masuk' => substr((string) \App\Models\WorkSchedule::current()?->start_time, 0, 5) ?: null,
+            'jam_pulang' => substr((string) \App\Models\WorkSchedule::current()?->end_time, 0, 5) ?: null,
             'calendar' => $this->calendar($employee, $start, $end, $attendances, $leaves),
         ];
     }

@@ -1,11 +1,12 @@
 package com.absensi.mobile
 
 import android.os.SystemClock
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity() {
+// FragmentActivity diperlukan oleh local_auth (kunci sidik jari).
+class MainActivity : FlutterFragmentActivity() {
     private val CHANNEL = "com.bsp.absensi/elapsed_time"
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

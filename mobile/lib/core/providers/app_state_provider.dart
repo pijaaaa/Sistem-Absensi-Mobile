@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:mobile/core/services/session_manager.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile/core/constants/storage_keys.dart';
@@ -9,21 +10,27 @@ class AppState {
   final bool isLoggedIn;
   final bool onboardingDone;
 
+  /// Whether app menunggu verifikasi sidik jari sebelum menampilkan isi.
+  final bool locked;
+
   const AppState({
     this.splashDone = false,
     this.isLoggedIn = false,
     this.onboardingDone = false,
+    this.locked = false,
   });
 
   AppState copyWith({
     bool? splashDone,
     bool? isLoggedIn,
     bool? onboardingDone,
+    bool? locked,
   }) {
     return AppState(
       splashDone: splashDone ?? this.splashDone,
       isLoggedIn: isLoggedIn ?? this.isLoggedIn,
       onboardingDone: onboardingDone ?? this.onboardingDone,
+      locked: locked ?? this.locked,
     );
   }
 }
@@ -38,11 +45,13 @@ class AppStateNotifier extends StateNotifier<AppState> {
     required SharedPreferences prefsInstance,
     required bool isLoggedIn,
     required bool onboardingDone,
+    bool locked = false,
   })  : ref = null,
         prefs = prefsInstance,
         super(AppState(
           isLoggedIn: isLoggedIn,
           onboardingDone: onboardingDone,
+          locked: locked,
         ));
 
   /// Diset oleh HomeScreen → panggil DataSource.logout (delete push token + backend).
@@ -76,15 +85,26 @@ class AppStateNotifier extends StateNotifier<AppState> {
   }
 
   Future<void> loginSuccess(String token) async {
-    state = state.copyWith(isLoggedIn: true);
+    state = state.copyWith(isLoggedIn: true, locked: false);
+  }
+
+  /// Dipanggil layar kunci setelah verifikasi sidik jari berhasil.
+  void unlock() {
+    state = state.copyWith(locked: false);
   }
 
   Future<void> logout() async {
     // State change synchronous dulu — mencegah race condition di router
-    state = state.copyWith(isLoggedIn: false);
+    state = state.copyWith(isLoggedIn: false, locked: false);
     // Hapus push token device (via callback yang diset HomeScreen) sebelum clear prefs.
-    await onLogout?.call();
-    await SessionManager.clearAuthData();
+    try {
+      await onLogout?.call();
+    } catch (e) {
+      // Gagal hubungi server (offline/401) tidak boleh menahan pembersihan sesi lokal.
+      debugPrint('[APP_STATE] server logout failed: $e');
+    } finally {
+      await SessionManager.clearAuthData();
+    }
   }
 }
 

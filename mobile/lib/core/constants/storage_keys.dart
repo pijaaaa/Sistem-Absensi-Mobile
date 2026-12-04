@@ -8,4 +8,5 @@ class StorageKeys {
   static const deviceStatus = 'device_status';
   static const onboardingSeen = 'onboarding_seen';
   static const fcmToken = 'fcm_token';
+  static const biometricLock = 'biometric_lock';
 }

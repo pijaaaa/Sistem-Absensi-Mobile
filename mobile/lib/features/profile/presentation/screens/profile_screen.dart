@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:mobile/core/network/providers.dart';
+import 'package:mobile/core/constants/storage_keys.dart';
+import 'package:mobile/core/services/biometric_service.dart';
 import 'package:mobile/core/services/device_service.dart';
 import 'package:mobile/core/widgets/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -95,12 +98,8 @@ class ProfileScreen extends ConsumerWidget {
                   _buildThemeSelector(context, ref),
                 ),
                 const Divider(height: 1),
-                _buildSettingItem(
-                  context,
-                  Icons.language,
-                  'Bahasa',
-                  Text('Bahasa Indonesia', style: theme.textTheme.bodySmall),
-                ),
+                const _BiometricLockTile(),
+
                 const Divider(height: 1),
                 ListTile(
                   leading: Icon(
@@ -551,6 +550,55 @@ class ProfileScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Saklar "Kunci dengan sidik jari": bila aktif, app meminta verifikasi
+/// setiap dibuka. Mengaktifkan butuh satu verifikasi agar pasti berfungsi.
+class _BiometricLockTile extends ConsumerStatefulWidget {
+  const _BiometricLockTile();
+
+  @override
+  ConsumerState<_BiometricLockTile> createState() => _BiometricLockTileState();
+}
+
+class _BiometricLockTileState extends ConsumerState<_BiometricLockTile> {
+  late bool _enabled =
+      ref.read(sharedPreferencesProvider).getBool(StorageKeys.biometricLock) ?? false;
+
+  Future<void> _toggle(bool value) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (value) {
+      if (!await BiometricService.isAvailable()) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Aktifkan dulu kunci layar atau sidik jari di pengaturan HP')),
+        );
+        return;
+      }
+      final ok = await BiometricService.authenticate('Verifikasi untuk mengaktifkan kunci sidik jari');
+      if (!ok) return;
+    }
+    await ref.read(sharedPreferencesProvider).setBool(StorageKeys.biometricLock, value);
+    if (!mounted) return;
+    setState(() => _enabled = value);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(value
+            ? 'Kunci sidik jari aktif saat aplikasi dibuka'
+            : 'Kunci sidik jari dinonaktifkan'),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SwitchListTile(
+      secondary: const Icon(Icons.fingerprint),
+      title: const Text('Kunci dengan sidik jari'),
+      subtitle: const Text('Minta verifikasi saat membuka aplikasi'),
+      value: _enabled,
+      onChanged: _toggle,
     );
   }
 }

@@ -111,18 +111,22 @@ class PushNotificationService {
   static String routeForType(String? type) => switch (type) {
         'reminder_checkin' ||
         'reminder_checkout' ||
-        'reminder_forgot_checkout' ||
-        'absent_marked' => '/home',
+        'reminder_forgot_checkout' => '/home',
+        'absent_marked' => '/history',
         'leave_request_new' ||
         'backup_attendance_request' ||
         'pending_approval_digest' => '/approval',
-        'leave_decision' ||
-        'backup_attendance_decision' ||
-        'offline_sync_result' => '/history',
+        'leave_decision' => '/leave-requests',
+        'backup_attendance_decision' => '/activity',
+        'offline_sync_result' => '/offline-history',
+        'team_daily_summary' => '/team-attendance-monitoring',
         'leave_balance_expiring' => '/leave',
         'device_registered' => '/profile',
         _ => '/notifications',
       };
+
+  /// Rute tab bawah dibuka dengan `go`; halaman lain di-`push` agar back kembali.
+  static const tabRoutes = {'/home', '/history', '/leave', '/approval', '/profile'};
 
   /// Tampilkan notifikasi lokal (foreground). `message` = RemoteMessage.toMap().
   Future<void> showFromMap(Map<String, dynamic> message) async {

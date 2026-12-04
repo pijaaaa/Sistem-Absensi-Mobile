@@ -58,5 +58,7 @@ flutter {
 }
 
 dependencies {
+    // Tema AppCompat untuk dialog biometrik (local_auth) di Android 8 ke bawah.
+    implementation("androidx.appcompat:appcompat:1.7.0")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

@@ -17,6 +17,10 @@ class AttendanceSummaryModel {
   final int remainingLeave;
   final Map<String, DayStatus> calendar;
 
+  /// Jam kerja dari jadwal aktif ("HH:mm"); default bila server lama.
+  final String workStart;
+  final String workEnd;
+
   AttendanceSummaryModel({
     required this.year,
     required this.month,
@@ -35,6 +39,8 @@ class AttendanceSummaryModel {
     required this.totalAbsent,
     required this.remainingLeave,
     required this.calendar,
+    this.workStart = '08:00',
+    this.workEnd = '17:00',
   });
 
   static int _toSafeInt(dynamic val, [int fallback = 0]) {
@@ -97,6 +103,8 @@ class AttendanceSummaryModel {
       totalAbsent: _toSafeInt(json['alfa'] ?? json['total_absent'] ?? 0),
       remainingLeave: _toSafeInt(json['sisa_cuti'] ?? json['remaining_leave']),
       calendar: calendar,
+      workStart: json['jam_masuk'] as String? ?? '08:00',
+      workEnd: json['jam_pulang'] as String? ?? '17:00',
     );
   }
 

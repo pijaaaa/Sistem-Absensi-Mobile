@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:mobile/core/widgets/confirm_dialog.dart';
 import 'package:mobile/core/widgets/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -99,7 +100,7 @@ class TodayAttendanceCard extends ConsumerWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                'Jam kerja 08:00 – 17:00',
+                'Jam kerja ${summary.workStart} – ${summary.workEnd}',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -178,6 +179,7 @@ class TodayAttendanceCard extends ConsumerWidget {
               _AttendanceActions(
                 isCheckedIn: isCheckedIn,
                 isCheckedOut: isCheckedOut,
+                workEnd: summary.workEnd,
               ),
             ],
           );
@@ -231,10 +233,50 @@ class _AttendanceActions extends StatelessWidget {
   final bool isCheckedIn;
   final bool isCheckedOut;
 
+  /// Jam pulang jadwal ("HH:mm"); absen pulang sebelum jam ini dikonfirmasi dulu.
+  final String workEnd;
+
   const _AttendanceActions({
     required this.isCheckedIn,
     required this.isCheckedOut,
+    this.workEnd = '17:00',
   });
+
+  /// Menit sebelum jam pulang; 0 bila sudah lewat atau format tidak dikenal.
+  int _minutesEarly(DateTime now) {
+    final parts = workEnd.split(':');
+    final h = int.tryParse(parts.first);
+    final m = parts.length > 1 ? int.tryParse(parts[1]) : 0;
+    if (h == null || m == null) return 0;
+    final end = DateTime(now.year, now.month, now.day, h, m);
+    return now.isBefore(end) ? end.difference(now).inMinutes : 0;
+  }
+
+  String _duration(int minutes) {
+    final h = minutes ~/ 60;
+    final m = minutes % 60;
+    if (h == 0) return '$m menit';
+    return m == 0 ? '$h jam' : '$h jam $m menit';
+  }
+
+  Future<void> _checkOut(BuildContext context) async {
+    HapticFeedback.mediumImpact();
+    final early = _minutesEarly(DateTime.now());
+    if (early > 0) {
+      // Absen pulang tidak bisa dibatalkan: cegah salah tekan sebelum jam pulang.
+      final ok = await ConfirmDialog.show(
+        context: context,
+        title: 'Pulang lebih awal?',
+        content:
+            'Jam pulang $workEnd. Anda akan pulang ${_duration(early)} lebih awal '
+            'dan tercatat sebagai pulang cepat.',
+        confirmText: 'Tetap Pulang',
+        isDestructive: true,
+      );
+      if (ok != true || !context.mounted) return;
+    }
+    context.push('/attendance-flow?isCheckIn=false');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -262,10 +304,7 @@ class _AttendanceActions extends StatelessWidget {
             child: OutlinedButton.icon(
               onPressed: isCheckedOut
                   ? null
-                  : () {
-                      HapticFeedback.mediumImpact();
-                      context.push('/attendance-flow?isCheckIn=false');
-                    },
+                  : () => _checkOut(context),
               icon: const Icon(Icons.logout_rounded, size: 18),
               label: Text(isCheckedOut ? 'Sudah Pulang' : 'Pulang'),
             ),

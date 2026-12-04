@@ -10,6 +10,7 @@ import 'package:mobile/features/attendance/presentation/screens/history_screen.d
 import 'package:mobile/features/attendance/presentation/screens/offline_queue_screen.dart';
 import 'package:mobile/features/attendance/presentation/screens/offline_history_screen.dart';
 import 'package:mobile/features/attendance/presentation/screens/team_attendance_monitoring_screen.dart';
+import 'package:mobile/features/auth/presentation/screens/lock_screen.dart';
 import 'package:mobile/features/auth/presentation/screens/login_screen.dart';
 import 'package:mobile/features/auth/presentation/screens/device_registration_screen.dart';
 import 'package:mobile/features/design_showcase/design_showcase_screen.dart';
@@ -53,8 +54,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         return null;
       }
 
-      // 2) Sudah login, tapi di splash/onboarding/login → ke home
+      // 2) Sudah login tapi terkunci sidik jari → layar kunci dulu
+      if (appState.isLoggedIn && appState.locked) {
+        return location == '/lock' ? null : '/lock';
+      }
+
+      // 3) Sudah login, tapi di splash/onboarding/login/lock → ke home
       if (appState.isLoggedIn) {
+        if (location == '/lock') return '/home';
         if (location == '/splash' ||
             location == '/onboarding' ||
             location == '/login') {
@@ -79,6 +86,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const SplashScreen(),
       ),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
+      GoRoute(path: '/lock', builder: (context, state) => const LockScreen()),
       GoRoute(
         path: '/onboarding',
         builder: (context, state) => const OnboardingScreen(),

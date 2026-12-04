@@ -168,6 +168,9 @@ void main() async {
             prefsInstance: prefs,
             isLoggedIn: isLoggedInPref,
             onboardingDone: onboardingDonePref,
+            // Kunci sidik jari aktif → tampilkan layar kunci dulu saat app dibuka.
+            locked: isLoggedInPref &&
+                (prefs.getBool(StorageKeys.biometricLock) ?? false),
           ),
         ),
       ],
@@ -193,6 +196,10 @@ class AbsensiApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
     final themeMode = ref.watch(themeModeProvider);
+
+    // Logout server (hapus token & push token) memakai ref level app yang selalu
+    // hidup; sebelumnya diambil dari HomeScreen yang bisa sudah di-dispose.
+    AppStateNotifier.onLogout ??= () => ref.read(authRepositoryProvider).logout();
 
     // Setup 401 callback — trigger logout on expired token from Dio interceptor
     SessionManager.onSessionExpired ??= () {

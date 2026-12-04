@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:mobile/core/services/push_notification_service.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mobile/core/widgets/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile/core/theme/app_colors.dart';
@@ -20,7 +22,10 @@ class NotificationScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Notifikasi'),
         actions: [
-          TextButton(
+          // Ikon mengikuti warna app bar (terbaca di tema terang & gelap).
+          IconButton(
+            tooltip: 'Tandai semua dibaca',
+            icon: const Icon(Icons.done_all_rounded),
             onPressed: () async {
               await ref.read(notificationActionProvider.notifier).markAllAsRead();
               if (context.mounted) {
@@ -29,10 +34,6 @@ class NotificationScreen extends ConsumerWidget {
                 );
               }
             },
-              child: Text(
-                'Tandai Semua Dibaca',
-                style: TextStyle(color: theme.colorScheme.onPrimary),
-              ),
           ),
         ],
       ),
@@ -173,7 +174,7 @@ class NotificationScreen extends ConsumerWidget {
         'backup_attendance_request' ||
         'pending_approval_digest' =>
           Icons.fact_check_outlined,
-        'leave_decision' || 'leave_expiry' => Icons.event_note_outlined,
+        'leave_decision' || 'leave_balance_expiring' => Icons.event_note_outlined,
         'backup_attendance_decision' => Icons.verified_outlined,
         'offline_sync_result' => Icons.cloud_done_outlined,
         'absent_marked' => Icons.event_busy_outlined,
@@ -209,6 +210,16 @@ class NotificationScreen extends ConsumerWidget {
           tapHaptic();
           if (unread) {
             await ref.read(notificationActionProvider.notifier).markAsRead(item.id);
+          }
+          // Buka halaman yang terkait dengan isi notifikasi.
+          final route = PushNotificationService.routeForType(
+            item.dataJson?['type'] as String?,
+          );
+          if (!context.mounted || route == '/notifications') return;
+          if (PushNotificationService.tabRoutes.contains(route)) {
+            context.go(route);
+          } else {
+            context.push(route);
           }
         },
         child: Padding(

@@ -97,8 +97,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     PushNotificationService.onTokenRefreshed = (token) {
       ref.read(authDataSourceProvider).updateFcmToken(token);
     };
-    AppStateNotifier.onLogout ??= () =>
-        ref.read(authRepositoryProvider).logout();
 
     final pending = PushNotificationService.consumePendingNavigation();
     if (pending != null && mounted) {

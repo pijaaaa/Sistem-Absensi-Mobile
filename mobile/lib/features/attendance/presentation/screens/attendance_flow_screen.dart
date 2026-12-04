@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile/features/home/presentation/providers/home_providers.dart';
 import 'package:mobile/core/widgets/motion.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -588,7 +589,10 @@ class _AttendanceFlowScreenState extends ConsumerState<AttendanceFlowScreen> {
                           Expanded(
                             child: _InfoBlock(
                               label: 'Jam kerja',
-                              value: '08:00–17:00',
+                              value: () {
+                                final s = ref.watch(todaySummaryProvider).valueOrNull;
+                                return s == null ? '08:00–17:00' : '${s.workStart}–${s.workEnd}';
+                              }(),
                             ),
                           ),
                         ],
