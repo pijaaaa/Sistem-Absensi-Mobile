@@ -10,7 +10,6 @@ import 'package:mobile/core/widgets/skeleton_loader.dart';
 import 'package:mobile/core/widgets/error_state.dart';
 import 'package:mobile/features/attendance/presentation/providers/summary_providers.dart';
 import 'package:mobile/features/attendance/presentation/providers/attendance_providers.dart';
-import 'package:mobile/features/attendance/data/local/offline_database.dart';
 import 'package:mobile/core/models/attendance_summary_models.dart';
 import 'package:intl/intl.dart';
 
@@ -74,7 +73,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         MonthYearParams(year: _currentMonth.year, month: _currentMonth.month),
       ),
     );
-    final offlineQueueAsync = ref.watch(offlineQueueListProvider);
+    // Absen offline milik akun ini yang belum terkirim (sama dengan chip Beranda).
+    final pendingCount = ref.watch(pendingCountProvider).valueOrNull ?? 0;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Riwayat Absensi')),
@@ -93,37 +93,25 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           // Content
           Expanded(
             child: summaryAsync.when(
-              data: (summary) => offlineQueueAsync.when(
-                data: (offlineItems) {
-                  return RefreshIndicator(
-                    onRefresh: () async {
-                      ref.invalidate(monthlySummaryProvider);
-                      ref.invalidate(offlineQueueListProvider);
-                    },
-                    child: SingleChildScrollView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // Offline Queue Navigation Card
-                          _OfflineQueueNavigationCard(
-                            count: offlineItems.length,
-                          ),
-
-                          // Calendar Grid
-                          _calendar(context, summary),
-                          _WeeklyChart(month: _currentMonth, summary: summary),
-                          const SizedBox(height: 16),
-                          // Month Summary Card
-                          _MonthSummaryCard(summary: summary),
-                          const SizedBox(height: 24),
-                        ],
-                      ),
-                    ),
-                  );
+              data: (summary) => RefreshIndicator(
+                onRefresh: () async {
+                  ref.invalidate(monthlySummaryProvider);
+                  ref.invalidate(pendingCountProvider);
                 },
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (_, e) => _buildSummaryContent(context, summary),
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _OfflineQueueNavigationCard(count: pendingCount),
+                      _calendar(context, summary),
+                      _WeeklyChart(month: _currentMonth, summary: summary),
+                      const SizedBox(height: 16),
+                      _MonthSummaryCard(summary: summary),
+                      const SizedBox(height: 24),
+                    ],
+                  ),
+                ),
               ),
               loading: () => Padding(
                 padding: const EdgeInsets.all(16.0),
@@ -152,29 +140,6 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     );
   }
 
-  Widget _buildSummaryContent(
-    BuildContext context,
-    AttendanceSummaryModel summary,
-  ) {
-    return RefreshIndicator(
-      onRefresh: () async {
-        ref.invalidate(monthlySummaryProvider);
-      },
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        child: Column(
-          children: [
-            _calendar(context, summary),
-            _WeeklyChart(month: _currentMonth, summary: summary),
-            const SizedBox(height: 16),
-            _MonthSummaryCard(summary: summary),
-            const SizedBox(height: 24),
-          ],
-        ),
-      ),
-    );
-  }
-
   void _showAttendanceDetail(
     BuildContext context,
     DateTime date,
@@ -187,13 +152,6 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     );
   }
 }
-
-final offlineQueueListProvider = FutureProvider<List<OfflineAttendance>>((
-  ref,
-) async {
-  final db = ref.watch(offlineDatabaseProvider);
-  return await (db.select(db.offlineAttendances)).get();
-});
 
 class _OfflineQueueNavigationCard extends ConsumerWidget {
   final int count;

@@ -70,7 +70,7 @@ class _OfflineSyncBadgeState extends ConsumerState<OfflineSyncBadge> {
       button: true,
       label: '$label. Buka antrean offline',
       child: GestureDetector(
-        onTap: () => context.push('/offline-queue'),
+        onTap: () => context.push('/offline-history'),
         child: Container(
           constraints: const BoxConstraints(minHeight: 36),
           padding: const EdgeInsets.fromLTRB(12, 4, 6, 4),

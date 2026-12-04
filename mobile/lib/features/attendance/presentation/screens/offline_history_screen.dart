@@ -62,7 +62,7 @@ class _OfflineHistoryScreenState extends ConsumerState<OfflineHistoryScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Antrean & Riwayat Offline'),
+        title: const Text('Absensi Offline'),
         actions: [
           if (_isSyncing)
             const Padding(
@@ -222,9 +222,14 @@ class _OfflineHistoryScreenState extends ConsumerState<OfflineHistoryScreen> {
   }
 }
 
+/// Antrean (belum terkirim, di atas) + riwayat absen offline milik akun yang login.
+/// Satu HP bisa dipakai beberapa akun, jadi wajib difilter per user.
 final offlineHistoryProvider = FutureProvider<List<OfflineAttendance>>((ref) async {
   final db = ref.watch(offlineDatabaseProvider);
+  final authState = ref.watch(authStateProvider);
+  final userId = authState.user?.id ?? authState.employee?.id ?? 0;
   return await (db.select(db.offlineAttendances)
+        ..where((tbl) => tbl.userId.equals(userId))
         ..orderBy([
           (tbl) => OrderingTerm(expression: tbl.isSynced),
           (tbl) => OrderingTerm.desc(tbl.createdAt),

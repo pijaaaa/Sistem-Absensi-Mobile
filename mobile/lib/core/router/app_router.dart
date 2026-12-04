@@ -7,7 +7,6 @@ import 'package:mobile/core/widgets/app_navigation_bar.dart';
 import 'package:mobile/features/approval/presentation/screens/approval_screen.dart';
 import 'package:mobile/features/attendance/presentation/screens/attendance_flow_screen.dart';
 import 'package:mobile/features/attendance/presentation/screens/history_screen.dart';
-import 'package:mobile/features/attendance/presentation/screens/offline_queue_screen.dart';
 import 'package:mobile/features/attendance/presentation/screens/offline_history_screen.dart';
 import 'package:mobile/features/attendance/presentation/screens/team_attendance_monitoring_screen.dart';
 import 'package:mobile/features/auth/presentation/screens/lock_screen.dart';
@@ -179,10 +178,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           return AttendanceFlowScreen(isCheckIn: isCheckIn);
         },
       ),
-      GoRoute(
-        path: '/offline-queue',
-        builder: (context, state) => const OfflineQueueScreen(),
-      ),
+      // Dulu halaman terpisah (hanya antrean); kini satu halaman gabungan.
+      GoRoute(path: '/offline-queue', redirect: (_, _) => '/offline-history'),
       GoRoute(
         path: '/offline-history',
         builder: (context, state) => const OfflineHistoryScreen(),
