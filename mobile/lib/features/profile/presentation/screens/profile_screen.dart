@@ -1,4 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:dio/dio.dart';
+import 'package:image_cropper/image_cropper.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:mobile/core/models/user_model.dart';
+import 'package:mobile/core/widgets/app_avatar.dart';
+import 'package:mobile/core/widgets/app_version_text.dart';
 import 'package:mobile/core/network/providers.dart';
 import 'package:mobile/core/constants/storage_keys.dart';
 import 'package:mobile/core/services/biometric_service.dart';
@@ -40,6 +46,8 @@ class ProfileScreen extends ConsumerWidget {
                 user?.name ?? 'Pengguna',
                 user?.email ?? '',
                 _getRoleLabel(user?.role),
+                avatarUrl: user?.avatarUrl,
+                editableAvatar: true,
               )
             else
               Pressable(
@@ -57,6 +65,7 @@ class ProfileScreen extends ConsumerWidget {
                       user?.name ?? 'Pengguna',
                       user?.email ?? '',
                       _getRoleLabel(user?.role),
+                      avatarUrl: user?.avatarUrl,
                       tappable: true,
                     ),
                   ),
@@ -142,11 +151,18 @@ class ProfileScreen extends ConsumerWidget {
                     // Satu pintu untuk data wajah: status di sini, daftar/hapus di dalam.
                     const _FaceDataTile(),
                     const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.lock_reset_rounded),
+                      title: const Text('Ubah Password'),
+                      trailing: const Icon(Icons.chevron_right, size: 20),
+                      onTap: () => context.push('/change-password'),
+                    ),
+                    const Divider(height: 1),
                     _buildSettingItem(
                       context,
                       Icons.info_outline,
                       'Versi Aplikasi',
-                      Text('1.0.0', style: theme.textTheme.bodySmall),
+                      AppVersionText(prefix: '', style: theme.textTheme.bodySmall),
                     ),
                   ],
                 ),
@@ -174,8 +190,7 @@ class ProfileScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
               Center(
-                child: Text(
-                  'v1.0.0',
+                child: AppVersionText(
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -193,7 +208,9 @@ class ProfileScreen extends ConsumerWidget {
     String name,
     String email,
     String role, {
+    String? avatarUrl,
     bool tappable = false,
+    bool editableAvatar = false,
   }) {
     final theme = Theme.of(context);
     return Container(
@@ -216,25 +233,19 @@ class ProfileScreen extends ConsumerWidget {
       child: Row(
         children: [
           Container(
-            width: 64,
-            height: 64,
+            padding: const EdgeInsets.all(2),
             decoration: BoxDecoration(
-              color: Colors.white,
               shape: BoxShape.circle,
-              border: Border.all(
-                color: AppColors.accent.withValues(alpha: 0.8),
-                width: 2,
-              ),
+              color: AppColors.accent.withValues(alpha: 0.8),
             ),
-            alignment: Alignment.center,
-            child: Text(
-              _getInitials(name),
-              style: const TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w600,
-                color: AppColors.primary,
-              ),
-            ),
+            child: editableAvatar
+                ? _AvatarPicker(name: name, avatarUrl: avatarUrl)
+                : AppAvatar(
+                    name: name,
+                    imageUrl: avatarUrl,
+                    size: 60,
+                    backgroundColor: Colors.white,
+                  ),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -285,16 +296,6 @@ class ProfileScreen extends ConsumerWidget {
         ],
       ),
     );
-  }
-
-  String _getInitials(String name) {
-    final trimmed = name.trim();
-    if (trimmed.isEmpty) return 'U';
-    final parts = trimmed.split(RegExp(r'\s+'));
-    if (parts.length >= 2 && parts[0].isNotEmpty && parts[1].isNotEmpty) {
-      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-    }
-    return trimmed.substring(0, 1).toUpperCase();
   }
 
   String _getRoleLabel(String? role) {
@@ -588,6 +589,131 @@ class _FaceDataTile extends ConsumerWidget {
       subtitle: Text(label, style: TextStyle(color: color)),
       trailing: const Icon(Icons.chevron_right, size: 20),
       onTap: () => context.push('/enrollment'),
+    );
+  }
+}
+
+/// Avatar di halaman Profil: ketuk untuk memilih foto dari galeri lalu unggah.
+class _AvatarPicker extends ConsumerStatefulWidget {
+  final String name;
+  final String? avatarUrl;
+
+  const _AvatarPicker({required this.name, required this.avatarUrl});
+
+  @override
+  ConsumerState<_AvatarPicker> createState() => _AvatarPickerState();
+}
+
+class _AvatarPickerState extends ConsumerState<_AvatarPicker> {
+  bool _uploading = false;
+
+  Future<void> _pickAndUpload() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 512,
+      maxHeight: 512,
+      imageQuality: 85,
+    );
+    if (picked == null || !mounted) return;
+    // Atur dulu area foto (persegi, ditampilkan sebagai lingkaran).
+    final cropped = await ImageCropper().cropImage(
+      sourcePath: picked.path,
+      aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
+      maxWidth: 512,
+      maxHeight: 512,
+      compressQuality: 85,
+      uiSettings: [
+        AndroidUiSettings(
+          toolbarTitle: 'Atur Foto Profil',
+          toolbarColor: AppColors.primaryDark,
+          toolbarWidgetColor: Colors.white,
+          statusBarLight: false,
+          activeControlsWidgetColor: AppColors.accent,
+          cropStyle: CropStyle.circle,
+          lockAspectRatio: true,
+          hideBottomControls: false,
+        ),
+        IOSUiSettings(
+          title: 'Atur Foto Profil',
+          cropStyle: CropStyle.circle,
+          aspectRatioLockEnabled: true,
+          doneButtonTitle: 'Simpan',
+          cancelButtonTitle: 'Batal',
+        ),
+      ],
+    );
+    if (cropped == null || !mounted) return; // dibatalkan
+    setState(() => _uploading = true);
+    try {
+      final res = await ref.read(dioProvider).post(
+            '/me/avatar',
+            data: FormData.fromMap({
+              'avatar': await MultipartFile.fromFile(
+                cropped.path,
+                filename: 'avatar.jpg',
+              ),
+            }),
+          );
+      final user = UserModel.fromJson(res.data['data'] as Map<String, dynamic>);
+      await ref.read(authRepositoryProvider).saveUserLocally(user);
+      ref.read(authStateProvider.notifier).setUser(user);
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Foto profil diperbarui')),
+      );
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      messenger.showSnackBar(SnackBar(
+        content: Text(data is Map && data['message'] is String
+            ? data['message'] as String
+            : 'Gagal mengunggah foto. Periksa koneksi Anda.'),
+      ));
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Ganti foto profil',
+      child: GestureDetector(
+        onTap: _uploading ? null : _pickAndUpload,
+        child: Stack(
+          children: [
+            AppAvatar(
+              name: widget.name,
+              imageUrl: widget.avatarUrl,
+              size: 60,
+              backgroundColor: Colors.white,
+            ),
+            if (_uploading)
+              const Positioned.fill(
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: Colors.white,
+                ),
+              ),
+            Positioned(
+              right: 0,
+              bottom: 0,
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: const BoxDecoration(
+                  color: AppColors.accent,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.camera_alt_rounded,
+                  size: 12,
+                  color: AppColors.primaryDark,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

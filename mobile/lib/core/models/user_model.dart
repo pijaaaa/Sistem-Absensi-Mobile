@@ -4,6 +4,8 @@ class UserModel {
   final String email;
   final String role;
   final EmployeeModel? employee;
+  /// Relatif terhadap base URL API, mis. `/users/3/avatar?v=...`.
+  final String? avatarUrl;
 
   UserModel({
     required this.id,
@@ -11,6 +13,7 @@ class UserModel {
     required this.email,
     required this.role,
     this.employee,
+    this.avatarUrl,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) => UserModel(
@@ -21,6 +24,7 @@ class UserModel {
     employee: json['employee'] is Map<String, dynamic>
         ? EmployeeModel.fromJson(json['employee'])
         : null,
+    avatarUrl: json['avatar_url'] as String?,
   );
 
   Map<String, dynamic> toJson() => {
@@ -28,6 +32,7 @@ class UserModel {
     'name': name,
     'email': email,
     'role': role,
+    'avatar_url': ?avatarUrl,
     if (employee != null) 'employee': employee!.toJson(),
   };
 }

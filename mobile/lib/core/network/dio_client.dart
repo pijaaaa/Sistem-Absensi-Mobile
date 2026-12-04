@@ -1,8 +1,18 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../constants/api_constants.dart';
 import '../services/session_manager.dart';
+
+/// true saat request terakhir gagal karena server tidak terjangkau
+/// (tanpa respons, timeout, atau gateway ngrok 502–504). Dipakai banner di shell.
+final serverUnreachable = ValueNotifier<bool>(false);
+
+bool _isUnreachable(DioException e) {
+  final status = e.response?.statusCode;
+  return e.response == null || (status != null && status >= 502 && status <= 504);
+}
 
 class DioClient {
   final Dio dio;
@@ -34,6 +44,12 @@ class _AuthInterceptor extends Interceptor {
   _AuthInterceptor(this.prefs, this.dio);
 
   @override
+  void onResponse(Response response, ResponseInterceptorHandler handler) {
+    serverUnreachable.value = false;
+    handler.next(response);
+  }
+
+  @override
   Future<void> onRequest(
     RequestOptions options,
     RequestInterceptorHandler handler,
@@ -45,13 +61,17 @@ class _AuthInterceptor extends Interceptor {
     handler.next(options);
   }
 
-   @override
+  @override
   Future<void> onError(
     DioException err,
     ErrorInterceptorHandler handler,
   ) async {
     final status = err.response?.statusCode;
     final path = err.requestOptions.path;
+    // Request yang dibatalkan bukan tanda server mati.
+    if (err.type != DioExceptionType.cancel) {
+      serverUnreachable.value = _isUnreachable(err);
+    }
 
     // Hanya 401 yang memicu logout; 403 = tidak punya izin untuk aksi itu saja
     if (status == 401) {

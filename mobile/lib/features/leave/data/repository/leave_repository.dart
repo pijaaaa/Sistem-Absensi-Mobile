@@ -1,4 +1,5 @@
 import 'package:mobile/features/leave/data/datasource/leave_data_source.dart';
+import 'package:mobile/core/providers/paged_list.dart';
 import 'package:mobile/core/models/leave_models.dart';
 
 class LeaveRepository {
@@ -17,6 +18,14 @@ class LeaveRepository {
   }) async {
     final list = await dataSource.getLeaveRequests(type: type, status: status);
     return list.map((json) => LeaveRequestModel.fromJson(json)).toList();
+  }
+
+  Future<PageResult<LeaveRequestModel>> getRequestsPage(int page, {String? status}) async {
+    final r = await dataSource.getLeaveRequestsPage(page, status: status);
+    return (
+      items: r.items.map(LeaveRequestModel.fromJson).toList(),
+      hasMore: r.hasMore,
+    );
   }
 
   Future<void> submitRequest({

@@ -23,10 +23,12 @@ import 'package:mobile/features/more/presentation/screens/more_screen.dart';
 import 'package:mobile/features/notification/presentation/screens/notification_screen.dart';
 import 'package:mobile/features/notification/presentation/screens/notification_preferences_screen.dart';
 import 'package:mobile/features/onboarding/presentation/screens/onboarding_screen.dart';
+import 'package:mobile/features/profile/presentation/screens/change_password_screen.dart';
 import 'package:mobile/features/profile/presentation/screens/profile_screen.dart';
 import 'package:mobile/features/attendance/presentation/screens/time_anchor_debug_screen.dart';
 import 'package:mobile/features/attendance/presentation/screens/liveness_debug_screen.dart';
 import 'package:mobile/splash_screen.dart';
+import 'package:mobile/core/widgets/server_unreachable_banner.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
@@ -99,7 +101,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, navigationShell) {
           return _DoubleBackToExit(
             child: Scaffold(
-              body: navigationShell,
+              body: Column(
+                children: [
+                  Expanded(child: navigationShell),
+                  const ServerUnreachableBanner(),
+                ],
+              ),
               bottomNavigationBar: AppNavigationBar(
                 currentIndex: navigationShell.currentIndex,
                 onDestinationSelected: (index) =>
@@ -187,6 +194,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/notifications',
         builder: (context, state) => const NotificationScreen(),
+      ),
+      GoRoute(
+        path: '/change-password',
+        builder: (context, state) => const ChangePasswordScreen(),
       ),
       GoRoute(
         path: '/account',

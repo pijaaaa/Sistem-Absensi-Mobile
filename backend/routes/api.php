@@ -18,6 +18,9 @@ Route::post('/auth/login', [AuthController::class, 'login'])->middleware('thrott
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
+    Route::put('/me/password', [AuthController::class, 'changePassword'])->middleware('throttle:6,1');
+    Route::post('/me/avatar', [AuthController::class, 'uploadAvatar'])->middleware('throttle:10,1');
+    Route::get('/users/{user}/avatar', [AuthController::class, 'avatar']);
 
     Route::get('/me/menus', [MeController::class, 'menus']);
     Route::get('/me/permissions', [MeController::class, 'permissions']);

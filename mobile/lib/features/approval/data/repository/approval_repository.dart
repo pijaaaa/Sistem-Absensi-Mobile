@@ -16,7 +16,10 @@ class ApprovalRepository {
     );
     
     final items = (response['data'] as List? ?? [])
-        .map((e) => ApprovalItemModel.fromJson(e as Map<String, dynamic>))
+        .map((e) => ApprovalItemModel.fromJson(
+              e as Map<String, dynamic>,
+              kind: type ?? 'leave',
+            ))
         .toList();
     
     return items;

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:mobile/core/providers/paged_list.dart';
 import 'package:mobile/core/models/attendance_summary_models.dart';
 import 'package:mobile/core/models/leave_models.dart';
 import 'package:mobile/core/widgets/status_chip.dart';
@@ -142,11 +143,15 @@ final recentActivityProvider = FutureProvider<List<RecentActivityItem>>((
   return _toActivityItems(await dataSource.fetchLogs());
 });
 
-/// Semua aktivitas (hingga 1 tahun) untuk halaman "Lihat Semua".
-final allActivityProvider =
-    FutureProvider.autoDispose<List<RecentActivityItem>>((ref) async {
+/// Semua aktivitas untuk halaman "Lihat Semua", 30 hari per halaman.
+final allActivityProvider = StateNotifierProvider.autoDispose<
+    PagedNotifier<RecentActivityItem>,
+    AsyncValue<PagedList<RecentActivityItem>>>((ref) {
   final dataSource = ref.watch(attendanceDataSourceProvider);
-  return _toActivityItems(await dataSource.fetchLogs(limit: 366));
+  return PagedNotifier((page) async {
+    final r = await dataSource.fetchLogsPage(page);
+    return (items: _toActivityItems(r.items), hasMore: r.hasMore);
+  });
 });
 
 List<RecentActivityItem> _toActivityItems(List<Map<String, dynamic>> rawLogs) {

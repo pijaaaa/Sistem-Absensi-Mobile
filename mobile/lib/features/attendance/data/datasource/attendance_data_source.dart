@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
+import 'package:mobile/core/providers/paged_list.dart';
 import 'package:http_parser/http_parser.dart';
 
 class AttendanceDataSource {
@@ -90,6 +91,19 @@ class AttendanceDataSource {
       throw Exception(_formatError(e));
     } catch (e) {
       return [];
+    }
+  }
+
+  /// Riwayat absen per halaman; [days] = jumlah hari per halaman.
+  Future<PageResult<Map<String, dynamic>>> fetchLogsPage(int page, {int days = 30}) async {
+    try {
+      final response = await dio.get(
+        '/attendance/logs',
+        queryParameters: {'page': page, 'limit': days},
+      );
+      return parsePage(response.data);
+    } on DioException catch (e) {
+      throw Exception(_formatError(e));
     }
   }
 

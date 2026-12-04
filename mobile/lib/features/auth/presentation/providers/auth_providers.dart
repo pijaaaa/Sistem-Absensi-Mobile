@@ -90,6 +90,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
     );
   }
 
+  void setUser(UserModel user) {
+    state = state.copyWith(user: user, employee: user.employee ?? state.employee);
+  }
+
   void setMenus(List<Map<String, dynamic>> menus) {
     state = state.copyWith(menus: menus);
   }

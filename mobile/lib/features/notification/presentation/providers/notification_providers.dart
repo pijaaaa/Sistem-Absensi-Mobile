@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mobile/core/providers/paged_list.dart';
 import 'package:mobile/core/network/providers.dart';
 import 'package:mobile/features/notification/data/datasource/notification_data_source.dart';
 import 'package:mobile/core/models/notification_model.dart';
@@ -12,6 +13,21 @@ final notificationsProvider = FutureProvider<List<NotificationModel>>((ref) asyn
   final dataSource = ref.watch(notificationDataSourceProvider);
   final list = await dataSource.getNotifications();
   return list.map((json) => NotificationModel.fromJson(json)).toList();
+});
+
+/// Daftar halaman Notifikasi, 20 per halaman. [notificationsProvider] tetap
+/// dipakai untuk badge jumlah belum dibaca.
+final pagedNotificationsProvider = StateNotifierProvider.autoDispose<
+    PagedNotifier<NotificationModel>,
+    AsyncValue<PagedList<NotificationModel>>>((ref) {
+  final dataSource = ref.watch(notificationDataSourceProvider);
+  return PagedNotifier((page) async {
+    final r = await dataSource.getNotificationsPage(page);
+    return (
+      items: r.items.map(NotificationModel.fromJson).toList(),
+      hasMore: r.hasMore,
+    );
+  });
 });
 
 final unreadNotificationsCountProvider = Provider<int>((ref) {

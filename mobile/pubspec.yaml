@@ -33,7 +33,6 @@ dependencies:
   connectivity_plus: ^6.0.0
   workmanager: ^0.6.0
   fl_chart: ^1.2.0
-  fvm: ^2.4.1
   device_info_plus: ^12.4.0
   http_parser: ^4.0.2
   google_mlkit_face_detection: ^0.15.1
@@ -41,6 +40,9 @@ dependencies:
   firebase_messaging: ^15.1.1
   flutter_local_notifications: ^17.1.2
   local_auth: ^3.0.2
+  package_info_plus: ^9.0.1
+  firebase_crashlytics: ^4.3.10
+  image_cropper: ^14.0.0
 
 dev_dependencies:
   flutter_test:

@@ -287,6 +287,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 children: [
                   AppAvatar(
                     name: userName,
+                    imageUrl: authState.user?.avatarUrl,
                     size: 44,
                     backgroundColor: Colors.white.withValues(alpha: 0.16),
                     foregroundColor: Colors.white,

@@ -59,13 +59,21 @@ class SummaryController extends Controller
             return response()->json(['success' => false, 'message' => 'Profil karyawan tidak ditemukan.', 'errors' => (object) []], 422);
         }
 
-        $request->validate(['limit' => ['nullable', 'integer', 'min:1', 'max:366']]);
+        $request->validate([
+            'limit' => ['nullable', 'integer', 'min:1', 'max:366'],
+            'page' => ['nullable', 'integer', 'min:1'],
+        ]);
         $limit = $request->integer('limit', 10);
+        $page = $request->integer('page', 1);
 
+        // limit = jumlah hari per halaman; ambil 1 lebih untuk tahu masih ada halaman berikutnya.
         $attendances = $employee->attendances()
             ->orderBy('date', 'desc')
-            ->limit($limit)
+            ->offset(($page - 1) * $limit)
+            ->limit($limit + 1)
             ->get();
+        $hasMore = $attendances->count() > $limit;
+        $attendances = $attendances->take($limit);
 
         $items = [];
         foreach ($attendances as $att) {
@@ -94,6 +102,7 @@ class SummaryController extends Controller
             'success' => true,
             'message' => 'OK',
             'data' => $items,
+            'meta' => ['has_more' => $hasMore],
         ]);
     }
 

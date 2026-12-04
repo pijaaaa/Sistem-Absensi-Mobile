@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:mobile/core/constants/api_constants.dart';
+import 'package:mobile/core/services/session_manager.dart';
 import 'package:mobile/core/theme/app_colors.dart';
 
 class AppAvatar extends StatelessWidget {
@@ -6,6 +8,8 @@ class AppAvatar extends StatelessWidget {
   final double size;
   final Color? backgroundColor;
   final Color? foregroundColor;
+
+  /// URL foto; path relatif (`/users/3/avatar`) diambil dari API dengan token.
   final String? imageUrl;
 
   const AppAvatar({
@@ -31,30 +35,36 @@ class AppAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final bg = backgroundColor ?? AppColors.primary.withValues(alpha: 0.12);
     final fg = foregroundColor ?? AppColors.primary;
+    final initials = Center(
+      child: Text(
+        _initials,
+        style: TextStyle(
+          color: fg,
+          fontWeight: FontWeight.w600,
+          fontSize: size * 0.36,
+        ),
+      ),
+    );
+    final url = imageUrl;
 
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: bg,
-        image: imageUrl != null
-            ? DecorationImage(
-                image: NetworkImage(imageUrl!),
-                fit: BoxFit.cover,
-              )
-            : null,
-      ),
-      alignment: Alignment.center,
-      child: imageUrl != null
-          ? null
-          : Text(
-              _initials,
-              style: TextStyle(
-                color: fg,
-                fontWeight: FontWeight.w600,
-                fontSize: size * 0.36,
-              ),
+      decoration: BoxDecoration(shape: BoxShape.circle, color: bg),
+      clipBehavior: Clip.antiAlias,
+      child: url == null
+          ? initials
+          : Image.network(
+              url.startsWith('http') ? url : '${ApiConstants.baseUrl}$url',
+              headers: {
+                'Authorization': 'Bearer ${SessionManager.token ?? ''}',
+                'ngrok-skip-browser-warning': 'true',
+              },
+              fit: BoxFit.cover,
+              width: size,
+              height: size,
+              // Gagal muat (offline, foto dihapus) → kembali ke inisial.
+              errorBuilder: (_, _, _) => initials,
             ),
     );
   }

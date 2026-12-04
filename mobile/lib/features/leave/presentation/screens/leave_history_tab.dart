@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:mobile/core/widgets/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mobile/core/providers/paged_list.dart';
+import 'package:mobile/core/widgets/load_more_footer.dart';
 import 'package:mobile/core/theme/app_colors.dart';
 import 'package:mobile/core/widgets/app_button.dart';
 import 'package:mobile/core/widgets/app_card.dart';
@@ -24,9 +26,8 @@ class _HistoryTabState extends ConsumerState<HistoryTab> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final requestsAsync = ref.watch(
-      leaveRequestsProvider(LeaveRequestsParams(status: _selectedStatus)),
-    );
+    final pagedProvider = pagedLeaveRequestsProvider(_selectedStatus);
+    final requestsAsync = ref.watch(pagedProvider);
 
     return Column(
       children: [
@@ -52,7 +53,8 @@ class _HistoryTabState extends ConsumerState<HistoryTab> {
         // List
         Expanded(
           child: requestsAsync.when(
-            data: (requests) {
+            data: (paged) {
+              final requests = paged.items;
               if (requests.isEmpty) {
                 return Center(
                   child: Column(
@@ -99,22 +101,29 @@ class _HistoryTabState extends ConsumerState<HistoryTab> {
               }
 
               return RefreshIndicator(
-                onRefresh: () async {
-                  ref.invalidate(leaveRequestsProvider);
-                },
-                child: ListView.separated(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.all(16),
-                  itemCount: requests.length,
-                  separatorBuilder: (context, index) =>
-                      const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    final request = requests[index];
-                    return StaggerItem(
-                      index: index,
-                      child: _LeaveRequestCard(request: request),
-                    );
-                  },
+                onRefresh: () => ref.read(pagedProvider.notifier).refresh(),
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: (n) => loadMoreNearEnd(
+                    n,
+                    ref.read(pagedProvider.notifier).loadMore,
+                  ),
+                  child: ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(16),
+                    itemCount: requests.length + (paged.loadingMore ? 1 : 0),
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(height: 12),
+                    itemBuilder: (context, index) {
+                      if (index == requests.length) {
+                        return const LoadMoreFooter();
+                      }
+                      final request = requests[index];
+                      return StaggerItem(
+                        index: index,
+                        child: _LeaveRequestCard(request: request),
+                      );
+                    },
+                  ),
                 ),
               );
             },
@@ -131,7 +140,7 @@ class _HistoryTabState extends ConsumerState<HistoryTab> {
             ),
             error: (error, stack) => ErrorState(
               message: error.toString(),
-              onRetry: () => ref.invalidate(leaveRequestsProvider),
+              onRetry: () => ref.invalidate(pagedProvider),
             ),
           ),
         ),
@@ -347,6 +356,7 @@ class _LeaveRequestCard extends ConsumerWidget {
               SnackBar(content: Text(message), backgroundColor: Colors.orange),
             );
             ref.invalidate(leaveRequestsProvider);
+            ref.invalidate(pagedLeaveRequestsProvider);
           },
         );
       }

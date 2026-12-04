@@ -24,17 +24,78 @@ class _ApprovalScreenState extends ConsumerState<ApprovalScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final String _selectedStatus = 'pending';
+  final _searchController = TextEditingController();
+  String _query = '';
+  String? _leaveType; // null = semua jenis
+
+  static const _leaveTypes = {
+    'cuti': 'Cuti',
+    'sakit': 'Sakit',
+    'izin': 'Izin',
+    'dinas': 'Dinas',
+  };
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 2, vsync: this)
+      ..addListener(() => setState(() {})); // chip jenis hanya di tab Pengajuan
   }
 
   @override
   void dispose() {
     _tabController.dispose();
+    _searchController.dispose();
     super.dispose();
+  }
+
+  Widget _filters(ThemeData theme) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Column(
+        children: [
+          TextField(
+            controller: _searchController,
+            textInputAction: TextInputAction.search,
+            onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+            decoration: InputDecoration(
+              hintText: 'Cari nama karyawan',
+              prefixIcon: const Icon(Icons.search_rounded),
+              isDense: true,
+              suffixIcon: _query.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Hapus pencarian',
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() => _query = '');
+                      },
+                    ),
+            ),
+          ),
+          if (_tabController.index == 0)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.only(top: 10),
+              child: Row(
+                children: [
+                  for (final entry in {null: 'Semua', ..._leaveTypes}.entries)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(entry.value),
+                        selected: _leaveType == entry.key,
+                        onSelected: (_) =>
+                            setState(() => _leaveType = entry.key),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -51,11 +112,25 @@ class _ApprovalScreenState extends ConsumerState<ApprovalScreen>
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
+      body: Column(
         children: [
-          _LeaveApprovals(selectedStatus: _selectedStatus),
-          _AttendanceApprovals(selectedStatus: _selectedStatus),
+          _filters(Theme.of(context)),
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              children: [
+                _LeaveApprovals(
+                  selectedStatus: _selectedStatus,
+                  query: _query,
+                  leaveType: _leaveType,
+                ),
+                _AttendanceApprovals(
+                  selectedStatus: _selectedStatus,
+                  query: _query,
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -64,8 +139,14 @@ class _ApprovalScreenState extends ConsumerState<ApprovalScreen>
 
 class _LeaveApprovals extends ConsumerWidget {
   final String selectedStatus;
+  final String query;
+  final String? leaveType;
 
-  const _LeaveApprovals({required this.selectedStatus});
+  const _LeaveApprovals({
+    required this.selectedStatus,
+    required this.query,
+    required this.leaveType,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -78,9 +159,15 @@ class _LeaveApprovals extends ConsumerWidget {
 
     return approvalAsync.when(
       data: (items) {
-        final pendingItems = items.where((item) => item.isPending).toList();
+        final allPending = items.where((item) => item.isPending).toList();
+        final pendingItems = allPending
+            .where((item) =>
+                (leaveType == null || item.leaveType == leaveType) &&
+                (item.employeeName ?? '').toLowerCase().contains(query))
+            .toList();
 
         if (pendingItems.isEmpty) {
+          if (allPending.isNotEmpty) return const _NoMatch();
           return Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -420,8 +507,12 @@ class _LeaveApprovalCard extends ConsumerWidget {
 
 class _AttendanceApprovals extends ConsumerWidget {
   final String selectedStatus;
+  final String query;
 
-  const _AttendanceApprovals({required this.selectedStatus});
+  const _AttendanceApprovals({
+    required this.selectedStatus,
+    required this.query,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -434,9 +525,14 @@ class _AttendanceApprovals extends ConsumerWidget {
 
     return approvalAsync.when(
       data: (items) {
-        final pendingItems = items.where((item) => item.isPending).toList();
+        final allPending = items.where((item) => item.isPending).toList();
+        final pendingItems = allPending
+            .where((item) =>
+                (item.employeeName ?? '').toLowerCase().contains(query))
+            .toList();
 
         if (pendingItems.isEmpty) {
+          if (allPending.isNotEmpty) return const _NoMatch();
           return Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -738,5 +834,39 @@ class _AttendanceApprovalCard extends ConsumerWidget {
     }
 
     reasonController.dispose();
+  }
+}
+
+/// Ada data, tapi tidak cocok dengan pencarian/filter.
+class _NoMatch extends StatelessWidget {
+  const _NoMatch();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.search_off_rounded,
+                size: 44, color: theme.colorScheme.onSurfaceVariant),
+            const SizedBox(height: 12),
+            Text(
+              'Tidak ada yang cocok',
+              style: theme.textTheme.titleSmall
+                  ?.copyWith(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Coba ubah kata kunci atau filter',
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

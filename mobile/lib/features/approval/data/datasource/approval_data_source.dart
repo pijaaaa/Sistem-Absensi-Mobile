@@ -11,8 +11,9 @@ class ApprovalDataSource {
     String? status,
   }) async {
     try {
+      // Inbox kehadiran (device cadangan) punya endpoint sendiri.
       final response = await dio.get(
-        '/leave-approval',
+        type == 'attendance' ? '/attendance-approval' : '/leave-approval',
         queryParameters: {
           'status': ?status,
         },

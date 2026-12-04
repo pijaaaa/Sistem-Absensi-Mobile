@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile/core/widgets/app_version_text.dart';
 import 'package:mobile/core/widgets/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -37,6 +38,7 @@ class MoreScreen extends ConsumerWidget {
                   children: [
                     AppAvatar(
                       name: authState.user?.name ?? 'Pengguna',
+                      imageUrl: authState.user?.avatarUrl,
                       size: 52,
                       backgroundColor: AppColors.primary.withValues(
                         alpha: 0.12,
@@ -113,7 +115,7 @@ class MoreScreen extends ConsumerWidget {
                     color: theme.colorScheme.primary,
                   ),
                   title: const Text('Versi Aplikasi'),
-                  trailing: Text('v1.0.0', style: theme.textTheme.bodySmall),
+                  trailing: AppVersionText( style: theme.textTheme.bodySmall),
                 ),
               ],
             ),

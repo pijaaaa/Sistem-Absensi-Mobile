@@ -3,6 +3,7 @@ import 'package:mobile/core/services/session_manager.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:mobile/core/widgets/app_version_text.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile/core/widgets/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -258,7 +259,31 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                             return null;
                                           },
                                         ),
-                                        const SizedBox(height: 24),
+                                        const SizedBox(height: 4),
+                                        Align(
+                                          alignment: Alignment.centerRight,
+                                          child: TextButton(
+                                            onPressed: () => showDialog<void>(
+                                              context: context,
+                                              builder: (context) => AlertDialog(
+                                                title: const Text('Lupa password?'),
+                                                content: const Text(
+                                                  'Password direset oleh admin atau HR. Hubungi mereka '
+                                                  'dengan menyebutkan NIP Anda, lalu masuk dengan password '
+                                                  'sementara dan ganti lewat Pengaturan > Ubah Password.',
+                                                ),
+                                                actions: [
+                                                  TextButton(
+                                                    onPressed: () => Navigator.pop(context),
+                                                    child: const Text('Mengerti'),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            child: const Text('Lupa password?'),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 8),
                                         AppButton(
                                           text: 'Masuk',
                                           icon: Icons.login_rounded,
@@ -271,8 +296,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 ),
                               ),
                               const SizedBox(height: 14),
-                              Text(
-                                'v1.0.0',
+                              AppVersionText(
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: theme.colorScheme.onSurfaceVariant,
                                 ),

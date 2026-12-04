@@ -39,16 +39,21 @@ class ApprovalItemModel {
     this.decidedAt,
   });
 
-  factory ApprovalItemModel.fromJson(Map<String, dynamic> json) {
+  /// [kind] = 'leave' | 'attendance' sesuai inbox yang diminta. API inbox cuti
+  /// memakai `type` untuk jenis cuti dan `employee` untuk nama karyawan.
+  factory ApprovalItemModel.fromJson(Map<String, dynamic> json, {String? kind}) {
+    final itemKind = kind ?? 'leave';
+    DateTime? date(dynamic v) => v is String ? DateTime.tryParse(v) : null;
     return ApprovalItemModel(
       id: json['id'] ?? 0,
-      type: json['type'] ?? 'leave',
+      type: itemKind,
       status: json['status'] ?? 'pending',
       createdAt: json['created_at'] != null
           ? DateTime.parse(json['created_at'])
           : DateTime.now(),
-      employeeName: json['employee_name'],
-      leaveType: json['leave_type'],
+      employeeName: (json['employee_name'] ?? json['employee']) as String?,
+      leaveType: (json['leave_type'] ??
+          (itemKind == 'leave' ? json['type'] : null)) as String?,
       startDate: json['start_date'] != null
           ? DateTime.parse(json['start_date'])
           : null,
@@ -56,10 +61,12 @@ class ApprovalItemModel {
           ? DateTime.parse(json['end_date']) 
           : null,
       reason: json['reason'],
-      attendanceDate: json['attendance_date'] != null
-          ? DateTime.parse(json['attendance_date'])
-          : null,
-      checkType: json['check_type'],
+      attendanceDate: date(json['attendance_date']) ??
+          date(json['check_in_at']) ??
+          date(json['date']),
+      // Approval kehadiran saat ini hanya untuk absen masuk dari device cadangan.
+      checkType: (json['check_type'] ??
+          (itemKind == 'attendance' ? 'in' : null)) as String?,
       isBackupDevice: json['is_backup_device'],
       approverName: json['approver_name'],
       rejectionReason: json['rejection_reason'],

@@ -26,3 +26,7 @@
 -keep class com.google.mlkit.** { *; }
 -keep class com.google.android.gms.internal.mlkit_vision_** { *; }
 -dontwarn com.google.mlkit.**
+
+# Firebase menemukan komponen (Crashlytics, Messaging, ...) lewat refleksi constructor
+# tanpa argumen; R8 full mode (AGP 9) membuangnya → "component is not present".
+-keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }

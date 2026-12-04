@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:mobile/core/services/push_notification_service.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile/core/widgets/motion.dart';
+import 'package:mobile/core/providers/paged_list.dart';
+import 'package:mobile/core/widgets/load_more_footer.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile/core/theme/app_colors.dart';
 import 'package:mobile/core/widgets/skeleton_loader.dart';
@@ -16,7 +18,7 @@ class NotificationScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final notificationsAsync = ref.watch(notificationsProvider);
+    final notificationsAsync = ref.watch(pagedNotificationsProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -28,6 +30,9 @@ class NotificationScreen extends ConsumerWidget {
             icon: const Icon(Icons.done_all_rounded),
             onPressed: () async {
               await ref.read(notificationActionProvider.notifier).markAllAsRead();
+              ref
+                  .read(pagedNotificationsProvider.notifier)
+                  .updateItems((list) => [for (final n in list) n.markedRead()]);
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Semua notifikasi ditandai dibaca')),
@@ -38,7 +43,8 @@ class NotificationScreen extends ConsumerWidget {
         ],
       ),
       body: notificationsAsync.when(
-        data: (items) {
+        data: (paged) {
+          final items = paged.items;
           if (items.isEmpty) {
             return Center(
               child: Column(
@@ -98,10 +104,16 @@ class NotificationScreen extends ConsumerWidget {
               );
 
           return RefreshIndicator(
-            onRefresh: () async {
-              ref.invalidate(notificationsProvider);
+            onRefresh: () {
+              ref.invalidate(notificationsProvider); // badge
+              return ref.read(pagedNotificationsProvider.notifier).refresh();
             },
-            child: ListView(
+            child: NotificationListener<ScrollNotification>(
+              onNotification: (n) => loadMoreNearEnd(
+                n,
+                ref.read(pagedNotificationsProvider.notifier).loadMore,
+              ),
+              child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               children: [
                 if (todayItems.isNotEmpty) ...[
@@ -116,7 +128,9 @@ class NotificationScreen extends ConsumerWidget {
                   _buildSectionHeader(context, 'Lainnya'),
                   ...olderItems.map(item),
                 ],
+                if (paged.loadingMore) const LoadMoreFooter(),
               ],
+            ),
             ),
           );
         },
@@ -130,7 +144,7 @@ class NotificationScreen extends ConsumerWidget {
         ),
         error: (error, _) => ErrorState(
           message: error.toString(),
-          onRetry: () => ref.invalidate(notificationsProvider),
+          onRetry: () => ref.invalidate(pagedNotificationsProvider),
         ),
       ),
     );
@@ -210,6 +224,11 @@ class NotificationScreen extends ConsumerWidget {
           tapHaptic();
           if (unread) {
             await ref.read(notificationActionProvider.notifier).markAsRead(item.id);
+            ref.read(pagedNotificationsProvider.notifier).updateItems(
+                  (list) => [
+                    for (final n in list) n.id == item.id ? n.markedRead() : n,
+                  ],
+                );
           }
           // Buka halaman yang terkait dengan isi notifikasi.
           final route = PushNotificationService.routeForType(
@@ -236,7 +255,8 @@ class NotificationScreen extends ConsumerWidget {
                 ),
                 child: Icon(
                   _iconFor(item.dataJson?['type'] as String?),
-                  color: AppColors.primary,
+                  // Hijau brand terlalu gelap di atas kartu mode gelap.
+                  color: isDark ? AppColors.primaryMuted : AppColors.primary,
                   size: 20,
                 ),
               ),

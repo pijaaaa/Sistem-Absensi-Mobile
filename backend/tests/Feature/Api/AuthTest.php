@@ -7,6 +7,8 @@ use App\Models\Employee;
 use App\Models\User;
 use App\Models\WorkLocation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class AuthTest extends TestCase
@@ -137,5 +139,47 @@ class AuthTest extends TestCase
 
         $this->assertSame(0, $user->tokens()->count());
         $this->withToken($token)->getJson('/api/me')->assertUnauthorized();
+    }
+
+    public function test_change_password_requires_current_and_revokes_other_sessions(): void
+    {
+        $user = User::create(['name' => 'B', 'email' => 'ganti@example.com', 'password' => 'password', 'role' => 'karyawan', 'is_active' => true]);
+        $current = $user->createToken('hp-ini')->plainTextToken;
+        $other = $user->createToken('hp-lain')->plainTextToken;
+
+        $this->withToken($current)->putJson('/api/me/password', [
+            'current_password' => 'salah',
+            'password' => 'passwordbaru1',
+            'password_confirmation' => 'passwordbaru1',
+        ])->assertStatus(422)->assertJsonPath('message', 'Password saat ini salah.');
+
+        $this->withToken($current)->putJson('/api/me/password', [
+            'current_password' => 'password',
+            'password' => 'passwordbaru1',
+            'password_confirmation' => 'passwordbaru1',
+        ])->assertOk();
+
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('passwordbaru1', $user->fresh()->password));
+        $this->assertSame(1, $user->tokens()->count());
+        $this->app['auth']->forgetGuards();
+        $this->withToken($other)->getJson('/api/me')->assertUnauthorized();
+    }
+
+    public function test_upload_avatar_stores_file_and_serves_it(): void
+    {
+        Storage::fake('local');
+        $user = User::create(['name' => 'C', 'email' => 'foto@example.com', 'password' => 'password', 'role' => 'karyawan', 'is_active' => true]);
+        $this->actingAs($user, 'sanctum');
+
+        $this->postJson('/api/me/avatar', ['avatar' => UploadedFile::fake()->create('cv.pdf', 10, 'application/pdf')])
+            ->assertStatus(422);
+
+        $url = $this->postJson('/api/me/avatar', ['avatar' => UploadedFile::fake()->image('me.jpg', 200, 200)])
+            ->assertOk()
+            ->json('data.avatar_url');
+
+        $this->assertStringStartsWith("/users/{$user->id}/avatar", $url);
+        Storage::disk('local')->assertExists($user->fresh()->avatar_path);
+        $this->get('/api'.$url)->assertOk();
     }
 }

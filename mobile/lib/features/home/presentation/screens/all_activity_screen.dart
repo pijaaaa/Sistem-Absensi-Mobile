@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mobile/core/providers/paged_list.dart';
+import 'package:mobile/core/widgets/load_more_footer.dart';
 import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/core/widgets/app_card.dart';
 import 'package:mobile/core/widgets/empty_state.dart';
@@ -21,7 +23,8 @@ class AllActivityScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Semua Aktivitas')),
       body: activityAsync.when(
-        data: (items) {
+        data: (paged) {
+          final items = paged.items;
           if (items.isEmpty) {
             return const EmptyState(
               message: 'Belum ada aktivitas absensi',
@@ -37,19 +40,30 @@ class AllActivityScreen extends ConsumerWidget {
           final dates = groups.keys.toList();
 
           return RefreshIndicator(
-            onRefresh: () async => ref.invalidate(allActivityProvider),
-            child: ListView.builder(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(
-                AppTheme.spacingMD,
-                AppTheme.spacingSM,
-                AppTheme.spacingMD,
-                AppTheme.spacingXL,
+            onRefresh: () => ref.read(allActivityProvider.notifier).refresh(),
+            child: NotificationListener<ScrollNotification>(
+              onNotification: (n) => loadMoreNearEnd(
+                n,
+                ref.read(allActivityProvider.notifier).loadMore,
               ),
-              itemCount: dates.length,
-              itemBuilder: (context, index) => StaggerItem(
-                index: index,
-                child: _DayGroup(date: dates[index], items: groups[dates[index]]!),
+              child: ListView.builder(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(
+                  AppTheme.spacingMD,
+                  AppTheme.spacingSM,
+                  AppTheme.spacingMD,
+                  AppTheme.spacingXL,
+                ),
+                itemCount: dates.length + (paged.loadingMore ? 1 : 0),
+                itemBuilder: (context, index) => index == dates.length
+                    ? const LoadMoreFooter()
+                    : StaggerItem(
+                        index: index,
+                        child: _DayGroup(
+                          date: dates[index],
+                          items: groups[dates[index]]!,
+                        ),
+                      ),
               ),
             ),
           );

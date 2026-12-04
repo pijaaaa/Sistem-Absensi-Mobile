@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:mobile/core/providers/paged_list.dart';
 
 class LeaveDataSource {
   final Dio dio;
@@ -34,6 +35,21 @@ class LeaveDataSource {
       final data = response.data;
       final list = (data is Map ? (data['data'] as List? ?? []) : (data as List?)) ?? [];
       return list.map((e) => e as Map<String, dynamic>).toList();
+    } on DioException catch (e) {
+      throw Exception(_formatError(e));
+    }
+  }
+
+  Future<PageResult<Map<String, dynamic>>> getLeaveRequestsPage(
+    int page, {
+    String? status,
+  }) async {
+    try {
+      final response = await dio.get(
+        '/leave-requests',
+        queryParameters: {'page': page, 'per_page': 20, 'status': ?status},
+      );
+      return parsePage(response.data);
     } on DioException catch (e) {
       throw Exception(_formatError(e));
     }

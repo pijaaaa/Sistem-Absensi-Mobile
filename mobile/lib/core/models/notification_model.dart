@@ -30,4 +30,15 @@ class NotificationModel {
   }
 
   bool get isRead => readAt != null;
+
+  NotificationModel markedRead() => isRead
+      ? this
+      : NotificationModel(
+          id: id,
+          title: title,
+          body: body,
+          dataJson: dataJson,
+          readAt: DateTime.now(),
+          createdAt: createdAt,
+        );
 }

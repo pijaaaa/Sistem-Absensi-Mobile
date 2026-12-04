@@ -62,18 +62,30 @@ class LeaveRequestController extends Controller
         $filters = $request->validate([
             'status' => ['nullable', 'in:pending,approved,rejected'],
             'type' => ['nullable', 'in:cuti,sakit,izin,dinas'],
+            'page' => ['nullable', 'integer', 'min:1'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
 
-        $requests = $request->user()->employee?->leaveRequests()
+        $query = $request->user()->employee?->leaveRequests()
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
             ->when($filters['type'] ?? null, fn ($q, $type) => $q->where('type', $type))
-            ->latest()
-            ->get() ?? collect();
+            ->latest('id');
+
+        // Tanpa ?page tetap kembalikan semua (dipakai ringkasan beranda).
+        if (! $query || ! $request->has('page')) {
+            $requests = $query?->get() ?? collect();
+            $hasMore = false;
+        } else {
+            $paginator = $query->paginate($request->integer('per_page', 20));
+            $requests = collect($paginator->items());
+            $hasMore = $paginator->hasMorePages();
+        }
 
         return response()->json([
             'success' => true,
             'message' => 'OK',
             'data' => $requests->map(fn (LeaveRequest $r) => $this->payload($r)),
+            'meta' => ['has_more' => $hasMore],
         ]);
     }
 

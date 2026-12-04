@@ -222,5 +222,11 @@ class LeaveRequestTest extends TestCase
         $this->assertSame(2, $count('?status=approved'));
         $this->assertSame(1, $count('?status=rejected'));
         $this->actingAs($user, 'sanctum')->getJson('/api/leave-requests?status=bogus')->assertStatus(422);
+
+        $this->assertSame(3, $count('?page=1&per_page=3'));
+        $this->actingAs($user, 'sanctum')->getJson('/api/leave-requests?page=1&per_page=3')
+            ->assertJsonPath('meta.has_more', true);
+        $this->actingAs($user, 'sanctum')->getJson('/api/leave-requests?page=2&per_page=3')
+            ->assertJsonPath('meta.has_more', false)->assertJsonCount(1, 'data');
     }
 }

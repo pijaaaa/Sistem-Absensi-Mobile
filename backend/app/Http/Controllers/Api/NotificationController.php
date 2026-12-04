@@ -42,7 +42,9 @@ class NotificationController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $notifications = $request->user()->appNotifications()->latest()->paginate(50);
+        $request->validate(['per_page' => ['nullable', 'integer', 'min:1', 'max:100']]);
+        $notifications = $request->user()->appNotifications()->latest('id')
+            ->paginate($request->integer('per_page', 50));
 
         return response()->json([
             'success' => true,
@@ -55,6 +57,7 @@ class NotificationController extends Controller
                 'read_at' => $n->read_at?->toIso8601String(),
                 'created_at' => $n->created_at->toIso8601String(),
             ]),
+            'meta' => ['has_more' => $notifications->hasMorePages()],
         ]);
     }
 

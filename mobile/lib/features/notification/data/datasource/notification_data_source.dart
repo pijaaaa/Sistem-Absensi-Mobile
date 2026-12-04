@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:mobile/core/constants/api_constants.dart';
+import 'package:mobile/core/providers/paged_list.dart';
 
 class NotificationDataSource {
   final Dio dio;
@@ -19,6 +20,18 @@ class NotificationDataSource {
         return data.map((e) => e as Map<String, dynamic>).toList();
       }
       return [];
+    } on DioException catch (e) {
+      throw Exception(_formatError(e));
+    }
+  }
+
+  Future<PageResult<Map<String, dynamic>>> getNotificationsPage(int page) async {
+    try {
+      final response = await dio.get(
+        '/notifications',
+        queryParameters: {'page': page, 'per_page': 20},
+      );
+      return parsePage(response.data);
     } on DioException catch (e) {
       throw Exception(_formatError(e));
     }

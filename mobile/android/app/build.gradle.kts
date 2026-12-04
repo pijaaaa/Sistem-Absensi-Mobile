@@ -5,6 +5,7 @@ plugins {
 }
 
 apply(plugin = "com.google.gms.google-services")
+apply(plugin = "com.google.firebase.crashlytics")
 
 android {
     namespace = "com.absensi.mobile"

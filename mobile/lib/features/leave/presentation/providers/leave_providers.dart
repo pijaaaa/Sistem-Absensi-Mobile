@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mobile/core/providers/paged_list.dart';
 import 'package:mobile/core/network/providers.dart';
 import 'package:mobile/features/leave/data/datasource/leave_data_source.dart';
 import 'package:mobile/features/leave/data/repository/leave_repository.dart';
@@ -31,6 +32,15 @@ final leaveRequestsProvider = FutureProvider.family<List<LeaveRequestModel>, Lea
   },
 );
 
+/// Riwayat pengajuan per halaman untuk tab Riwayat / Semua Pengajuan (key = status).
+final pagedLeaveRequestsProvider = StateNotifierProvider.autoDispose.family<
+    PagedNotifier<LeaveRequestModel>,
+    AsyncValue<PagedList<LeaveRequestModel>>,
+    String?>((ref, status) {
+  final repository = ref.watch(leaveRepositoryProvider);
+  return PagedNotifier((page) => repository.getRequestsPage(page, status: status));
+});
+
 // Leave submission notifier
 final leaveSubmissionProvider = StateNotifierProvider<LeaveSubmissionNotifier, AsyncValue<void>>(
   (ref) => LeaveSubmissionNotifier(ref),
@@ -62,6 +72,7 @@ class LeaveSubmissionNotifier extends StateNotifier<AsyncValue<void>> {
       
       // Refresh data
       ref.invalidate(leaveRequestsProvider);
+      ref.invalidate(pagedLeaveRequestsProvider);
       ref.invalidate(leaveBalanceProvider);
     } catch (e, stack) {
       state = AsyncValue.error(e, stack);
@@ -77,6 +88,7 @@ class LeaveSubmissionNotifier extends StateNotifier<AsyncValue<void>> {
       
       // Refresh data
       ref.invalidate(leaveRequestsProvider);
+      ref.invalidate(pagedLeaveRequestsProvider);
       ref.invalidate(leaveBalanceProvider);
     } catch (e, stack) {
       state = AsyncValue.error(e, stack);

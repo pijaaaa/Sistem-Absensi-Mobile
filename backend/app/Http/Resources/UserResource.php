@@ -15,6 +15,10 @@ class UserResource extends JsonResource
             'email' => $this->email,
             'role' => $this->role->value,
             'is_active' => $this->is_active,
+            // Relatif terhadap base URL API; ?v= memecah cache saat foto diganti.
+            'avatar_url' => $this->avatar_path
+                ? "/users/{$this->id}/avatar?v={$this->updated_at?->timestamp}"
+                : null,
             'employee' => new EmployeeResource($this->whenLoaded('employee')),
         ];
     }
