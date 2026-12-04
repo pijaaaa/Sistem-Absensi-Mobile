@@ -229,4 +229,25 @@ class LeaveRequestTest extends TestCase
         $this->actingAs($user, 'sanctum')->getJson('/api/leave-requests?page=2&per_page=3')
             ->assertJsonPath('meta.has_more', false)->assertJsonCount(1, 'data');
     }
+
+    public function test_attachment_visible_to_owner_and_same_department_manager_only(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $owner = $this->makeEmployeeUser('karyawan', $this->deptA);
+        $manager = $this->makeEmployeeUser('manager_department', $this->deptA);
+        $otherManager = $this->makeEmployeeUser('manager_department', $this->deptB);
+
+        $this->submit($owner, [
+            'type' => 'sakit', 'start_date' => '2026-10-19', 'end_date' => '2026-10-19', 'reason' => 'demam',
+            'attachment' => \Illuminate\Http\UploadedFile::fake()->image('surat.jpg'),
+        ])->assertCreated();
+
+        $item = $this->actingAs($owner, 'sanctum')->getJson('/api/leave-requests')->json('data.0');
+        $this->assertSame('image', $item['attachment_type']);
+        $this->assertNotNull($item['created_at']);
+
+        $this->actingAs($owner, 'sanctum')->get('/api'.$item['attachment_url'])->assertOk();
+        $this->actingAs($manager, 'sanctum')->get('/api'.$item['attachment_url'])->assertOk();
+        $this->actingAs($otherManager, 'sanctum')->get('/api'.$item['attachment_url'])->assertForbidden();
+    }
 }

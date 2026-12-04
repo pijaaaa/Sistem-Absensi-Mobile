@@ -11,6 +11,10 @@ class LeaveRequestModel {
   final DateTime createdAt;
   final DateTime? decidedAt;
 
+  /// Relatif terhadap base URL API (butuh token); null bila tanpa lampiran.
+  final String? attachmentUrl;
+  final String? attachmentType; // 'image' | 'pdf'
+
   LeaveRequestModel({
     required this.id,
     required this.type,
@@ -23,6 +27,8 @@ class LeaveRequestModel {
     this.rejectionReason,
     required this.createdAt,
     this.decidedAt,
+    this.attachmentUrl,
+    this.attachmentType,
   });
 
   factory LeaveRequestModel.fromJson(Map<String, dynamic> json) {
@@ -46,6 +52,8 @@ class LeaveRequestModel {
       decidedAt: json['decided_at'] != null
           ? DateTime.parse(json['decided_at'])
           : null,
+      attachmentUrl: json['attachment_url'],
+      attachmentType: json['attachment_type'],
     );
   }
 

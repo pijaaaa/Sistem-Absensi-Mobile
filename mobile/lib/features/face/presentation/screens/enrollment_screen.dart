@@ -22,6 +22,9 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
   bool _isSubmitting = false;
   bool _hasTemplateDownloaded = false;
 
+  /// true bila status gagal dicek (biasanya offline); daftar/hapus butuh server.
+  bool _statusUnknown = false;
+
   static const String faceModelVersion = 'sface-2021dec+yunet-2023mar';
 
   @override
@@ -34,13 +37,14 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
     try {
       final dataSource = ref.read(faceDataSourceProvider);
       final template = await dataSource.downloadTemplate();
-      if (template != null && mounted) {
-        setState(() {
-          _hasTemplateDownloaded = true;
-        });
-      }
+      if (!mounted) return;
+      setState(() {
+        _hasTemplateDownloaded = template != null;
+        _statusUnknown = false;
+      });
     } catch (e) {
       debugPrint('[ENROLL] downloadTemplate error: $e');
+      if (mounted) setState(() => _statusUnknown = true);
     }
   }
 
@@ -406,6 +410,43 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
+              if (_statusUnknown) ...[
+                Container(
+                  padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerHighest
+                        .withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: theme.dividerColor.withValues(alpha: 0.4),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.cloud_off_rounded,
+                        color: theme.colorScheme.onSurfaceVariant,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Tidak ada koneksi. Status data wajah belum bisa dicek, dan pendaftaran butuh internet.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _downloadExistingTemplate,
+                        child: const Text('Coba lagi'),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
               if (_hasTemplateDownloaded) ...[
                 Container(
                   padding: const EdgeInsets.all(14),
@@ -481,9 +522,10 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
                     : 'Daftar Wajah',
                 icon: Icons.face_retouching_natural,
                 isLoading: _isSubmitting,
-                onPressed: _isSubmitting ? null : _startEnrollment,
+                onPressed:
+                    _isSubmitting || _statusUnknown ? null : _startEnrollment,
               ),
-              if (_hasTemplateDownloaded) ...[
+              if (_hasTemplateDownloaded && !_statusUnknown) ...[
                 const SizedBox(height: 32),
                 OutlinedButton.icon(
                   onPressed: _isSubmitting

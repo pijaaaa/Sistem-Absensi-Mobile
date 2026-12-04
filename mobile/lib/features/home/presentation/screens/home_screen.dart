@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:mobile/core/constants/storage_keys.dart';
 import 'package:mobile/core/network/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mobile/core/services/attendance_reminder_service.dart';
+import 'package:mobile/features/leave/presentation/screens/leave_request_detail_screen.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile/core/theme/app_colors.dart';
 import 'package:mobile/core/theme/app_theme.dart';
@@ -144,6 +146,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Pengingat dari HP mengikuti jam kerja terbaru dari server.
+    ref.listen(todaySummaryProvider, (_, next) {
+      final s = next.valueOrNull;
+      if (s == null) return;
+      AttendanceReminderService.syncWithSchedule(
+        ref.read(sharedPreferencesProvider),
+        workStart: s.workStart,
+        workEnd: s.workEnd,
+      );
+    });
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final authState = ref.watch(authStateProvider);
@@ -621,7 +633,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               final isLast = entry.key == items.take(5).length - 1;
               return Column(
                 children: [
-                  Padding(
+                  InkWell(
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => LeaveRequestDetailScreen(request: req),
+                    )),
+                    child: Padding(
                     padding: const EdgeInsets.all(AppTheme.spacingMD),
                     child: Row(
                       children: [
@@ -629,12 +645,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           width: 40,
                           height: 40,
                           decoration: BoxDecoration(
-                            color: AppColors.primary.withValues(alpha: 0.1),
+                            color: leaveTypeColor(req.type)
+                                .withValues(alpha: 0.1),
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(
-                            Icons.description_outlined,
-                            color: AppColors.primary,
+                          child: Icon(
+                            leaveTypeIcon(req.type),
+                            color: leaveTypeColor(req.type),
                             size: 20,
                           ),
                         ),
@@ -668,6 +685,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                       ],
                     ),
+                  ),
                   ),
                   if (!isLast)
                     Divider(

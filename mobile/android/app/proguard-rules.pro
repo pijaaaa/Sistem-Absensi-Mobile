@@ -30,3 +30,10 @@
 # Firebase menemukan komponen (Crashlytics, Messaging, ...) lewat refleksi constructor
 # tanpa argumen; R8 full mode (AGP 9) membuangnya → "component is not present".
 -keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }
+
+# flutter_local_notifications menyimpan jadwal notifikasi dengan Gson (TypeToken
+# generik); tanpa ini R8 membuang tipe → jadwal gagal dibaca di build release.
+-keep class com.dexterous.** { *; }
+-keepattributes Signature
+-keep class com.google.gson.reflect.TypeToken { *; }
+-keep class * extends com.google.gson.reflect.TypeToken

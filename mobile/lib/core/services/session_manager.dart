@@ -1,6 +1,7 @@
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mobile/core/constants/storage_keys.dart';
+import 'package:mobile/core/services/attendance_reminder_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class SessionManager {
@@ -48,6 +49,8 @@ class SessionManager {
       await _prefs?.remove(StorageKeys.permissions);
       // Foto profil yang di-cache milik akun ini; jangan tertinggal untuk akun lain.
       await DefaultCacheManager().emptyCache();
+      // Jadwal pengingat milik akun ini; dibuat ulang di Beranda setelah login.
+      await AttendanceReminderService.cancelAll(_prefs);
     } catch (e) {
       // ignore
     }

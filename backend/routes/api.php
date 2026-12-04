@@ -59,6 +59,8 @@ Route::middleware('auth:sanctum')->group(function () {
         ->middleware('permission:leave_requests.create');
     Route::get('/leave-requests', [LeaveRequestController::class, 'index'])
         ->middleware('permission:leave_requests.view');
+    Route::get('/leave-requests/{leave}/attachment', [LeaveRequestController::class, 'attachment'])
+        ->middleware('permission:leave_requests.view');
     Route::delete('/leave-requests/{leave}', [LeaveRequestController::class, 'destroy'])
         ->middleware('permission:leave_requests.create');
     Route::get('/leave-balance', [LeaveRequestController::class, 'balance'])

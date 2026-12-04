@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:mobile/core/widgets/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mobile/core/models/leave_models.dart';
+import 'package:mobile/features/leave/presentation/screens/leave_request_detail_screen.dart';
 import 'package:mobile/core/providers/paged_list.dart';
 import 'package:mobile/core/widgets/load_more_footer.dart';
 import 'package:mobile/core/theme/app_colors.dart';
@@ -183,7 +185,7 @@ class _HistoryTabState extends ConsumerState<HistoryTab> {
 }
 
 class _LeaveRequestCard extends ConsumerWidget {
-  final dynamic request;
+  final LeaveRequestModel request;
 
   const _LeaveRequestCard({required this.request});
 
@@ -192,24 +194,45 @@ class _LeaveRequestCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final dateFormatter = DateFormat('dd MMM yyyy', 'id_ID');
 
+    final typeColor = leaveTypeColor(request.type);
     return AppCard(
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => LeaveRequestDetailScreen(request: request),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               CircleAvatar(
-                backgroundColor: _getTypeColor().withValues(alpha: 0.1),
-                child: Icon(_getTypeIcon(), color: _getTypeColor(), size: 20),
+                backgroundColor: typeColor.withValues(alpha: 0.1),
+                child: Icon(
+                  leaveTypeIcon(request.type),
+                  color: typeColor,
+                  size: 20,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      request.typeLabel,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    Row(
+                      children: [
+                        Text(
+                          request.typeLabel,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        if (request.attachmentUrl != null) ...[
+                          const SizedBox(width: 6),
+                          Icon(
+                            Icons.attach_file_rounded,
+                            size: 14,
+                            semanticLabel: 'Ada lampiran',
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ],
+                      ],
                     ),
                     Text(
                       '${dateFormatter.format(request.startDate)} - ${dateFormatter.format(request.endDate)}',
@@ -271,36 +294,6 @@ class _LeaveRequestCard extends ConsumerWidget {
         ],
       ),
     );
-  }
-
-  Color _getTypeColor() {
-    switch (request.type) {
-      case 'cuti':
-        return AppColors.info;
-      case 'sakit':
-        return AppColors.purple;
-      case 'izin':
-        return AppColors.cyan;
-      case 'dinas':
-        return AppColors.teal;
-      default:
-        return AppColors.primary;
-    }
-  }
-
-  IconData _getTypeIcon() {
-    switch (request.type) {
-      case 'cuti':
-        return Icons.calendar_today;
-      case 'sakit':
-        return Icons.medical_services;
-      case 'izin':
-        return Icons.assignment_outlined;
-      case 'dinas':
-        return Icons.business_center;
-      default:
-        return Icons.calendar_today;
-    }
   }
 
   String _getStatusLabel() {

@@ -9,7 +9,9 @@ use App\Services\NotificationService;
 use App\Support\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class LeaveRequestController extends Controller
 {
@@ -69,6 +71,7 @@ class LeaveRequestController extends Controller
         $query = $request->user()->employee?->leaveRequests()
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
             ->when($filters['type'] ?? null, fn ($q, $type) => $q->where('type', $type))
+            ->with('approver')
             ->latest('id');
 
         // Tanpa ?page tetap kembalikan semua (dipakai ringkasan beranda).
@@ -240,7 +243,29 @@ class LeaveRequestController extends Controller
             'reason' => $leave->reason,
             'status' => $leave->status,
             'rejection_reason' => $leave->rejection_reason,
+            'approver_name' => $leave->approver?->name,
+            // Pengajuan hanya diubah saat diputuskan, jadi updated_at = waktu keputusan.
+            'decided_at' => $leave->status === 'pending' ? null : $leave->updated_at?->toIso8601String(),
+            'created_at' => $leave->created_at?->toIso8601String(),
+            // Relatif terhadap base URL API; butuh token (lihat attachment()).
+            'attachment_url' => $leave->attachment_path ? "/leave-requests/{$leave->id}/attachment" : null,
+            'attachment_type' => $leave->attachment_path
+                ? (str_ends_with(strtolower($leave->attachment_path), '.pdf') ? 'pdf' : 'image')
+                : null,
         ];
+    }
+
+    /** Lampiran hanya untuk pemilik pengajuan atau atasan yang berwenang memutuskan. */
+    public function attachment(Request $request, LeaveRequest $leave): StreamedResponse
+    {
+        if ($leave->employee_id !== $request->user()->employee?->id) {
+            $this->authorizeApproval($request, $leave);
+        }
+        abort_unless($leave->attachment_path && Storage::disk('local')->exists($leave->attachment_path), 404);
+
+        return Storage::disk('local')->response($leave->attachment_path, null, [
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 
     private function error(string $message): JsonResponse
