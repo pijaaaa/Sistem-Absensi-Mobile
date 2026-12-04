@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile/core/constants/api_constants.dart';
 import 'package:mobile/core/services/session_manager.dart';
@@ -54,17 +55,22 @@ class AppAvatar extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: url == null
           ? initials
-          : Image.network(
-              url.startsWith('http') ? url : '${ApiConstants.baseUrl}$url',
-              headers: {
+          // Disimpan di cache disk agar tetap tampil saat offline. URL memuat
+          // ?v=<waktu ubah>, jadi foto baru otomatis mengganti cache lama.
+          : CachedNetworkImage(
+              imageUrl:
+                  url.startsWith('http') ? url : '${ApiConstants.baseUrl}$url',
+              httpHeaders: {
                 'Authorization': 'Bearer ${SessionManager.token ?? ''}',
                 'ngrok-skip-browser-warning': 'true',
               },
               fit: BoxFit.cover,
               width: size,
               height: size,
-              // Gagal muat (offline, foto dihapus) → kembali ke inisial.
-              errorBuilder: (_, _, _) => initials,
+              fadeInDuration: const Duration(milliseconds: 150),
+              placeholder: (_, _) => initials,
+              // Belum pernah termuat & offline, atau foto dihapus → inisial.
+              errorWidget: (_, _, _) => initials,
             ),
     );
   }

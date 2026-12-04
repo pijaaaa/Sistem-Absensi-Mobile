@@ -28,14 +28,11 @@ final faceServiceInitProvider = FutureProvider<bool>((ref) async {
   return await service.initialize();
 });
 
+/// Error (mis. offline) dibiarkan sebagai error, bukan "belum terdaftar".
 final hasFaceTemplateProvider = FutureProvider<bool>((ref) async {
-  try {
-    final dataSource = ref.watch(faceDataSourceProvider);
-    final template = await dataSource.downloadTemplate();
-    return template != null;
-  } catch (_) {
-    return false;
-  }
+  final dataSource = ref.watch(faceDataSourceProvider);
+  final template = await dataSource.downloadTemplate();
+  return template != null;
 });
 
 /// Face enrollment state

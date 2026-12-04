@@ -580,6 +580,10 @@ class _FaceDataTile extends ConsumerWidget {
     final (label, color) = switch (registered) {
       AsyncData(value: true) => ('Terdaftar', AppColors.success),
       AsyncData(value: false) => ('Belum terdaftar', AppColors.warningYellow),
+      AsyncError() => (
+          'Status belum bisa dicek (offline)',
+          theme.colorScheme.onSurfaceVariant,
+        ),
       _ => ('Memeriksa...', theme.colorScheme.onSurfaceVariant),
     };
 

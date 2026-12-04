@@ -1,3 +1,4 @@
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mobile/core/constants/storage_keys.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -45,6 +46,8 @@ class SessionManager {
       await _prefs?.remove(StorageKeys.user);
       await _prefs?.remove(StorageKeys.menus);
       await _prefs?.remove(StorageKeys.permissions);
+      // Foto profil yang di-cache milik akun ini; jangan tertinggal untuk akun lain.
+      await DefaultCacheManager().emptyCache();
     } catch (e) {
       // ignore
     }
