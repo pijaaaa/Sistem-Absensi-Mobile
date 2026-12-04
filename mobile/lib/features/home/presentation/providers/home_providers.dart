@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mobile/core/utils/duration_format.dart';
 import 'package:intl/intl.dart';
 import 'package:mobile/core/providers/paged_list.dart';
 import 'package:mobile/core/models/attendance_summary_models.dart';
@@ -91,7 +92,7 @@ final todayAttendanceStatusProvider = Provider<String>((ref) {
   if (day == null) return 'Belum absen hari ini';
   if (day.isCheckedOut) return 'Sudah pulang';
   if (day.isPresent) {
-    if (day.isLate) return 'Telat ${day.lateMinutes ?? 0} menit';
+    if (day.isLate) return 'Telat ${longMinutes(day.lateMinutes ?? 0)}';
     return 'Sudah masuk';
   }
   if (day.isLeave) return 'Izin/cuti hari ini';
@@ -106,6 +107,7 @@ class RecentActivityItem {
   final StatusType type;
   final bool isCheckIn;
   final bool isCheckedOut;
+  final int? lateMinutes;
 
   const RecentActivityItem({
     required this.date,
@@ -114,7 +116,52 @@ class RecentActivityItem {
     required this.type,
     required this.isCheckIn,
     required this.isCheckedOut,
+    this.lateMinutes,
   });
+}
+
+/// Satu hari kerja: absen masuk dan (bila ada) absen pulang.
+class DayActivity {
+  final String rawDate;
+  final DateTime? date;
+  final RecentActivityItem? checkIn;
+  final RecentActivityItem? checkOut;
+
+  const DayActivity({
+    required this.rawDate,
+    required this.date,
+    this.checkIn,
+    this.checkOut,
+  });
+}
+
+DateTime? parseActivityDate(String raw) {
+  for (final f in [DateFormat('yyyy-MM-dd'), DateFormat('d MMM y', 'en_US')]) {
+    try {
+      return f.parseStrict(raw);
+    } catch (_) {}
+  }
+  return null;
+}
+
+/// Gabungkan log masuk/pulang per tanggal; urutan (terbaru dulu) dipertahankan.
+List<DayActivity> groupActivityByDay(List<RecentActivityItem> items) {
+  final byDate = <String, ({RecentActivityItem? inItem, RecentActivityItem? outItem})>{};
+  for (final item in items) {
+    final cur = byDate[item.date] ?? (inItem: null, outItem: null);
+    byDate[item.date] = item.isCheckedOut
+        ? (inItem: cur.inItem, outItem: item)
+        : (inItem: item, outItem: cur.outItem);
+  }
+  return [
+    for (final e in byDate.entries)
+      DayActivity(
+        rawDate: e.key,
+        date: parseActivityDate(e.key),
+        checkIn: e.value.inItem,
+        checkOut: e.value.outItem,
+      ),
+  ];
 }
 
 bool isTodayActivity(RecentActivityItem item, [DateTime? now]) {
@@ -164,9 +211,13 @@ List<RecentActivityItem> _toActivityItems(List<Map<String, dynamic>> rawLogs) {
     };
 
     final isCheckout = item['is_checkout'] == true;
+    final late = (item['late_minutes'] as num?)?.toInt();
+    final isLate = statusType != StatusType.present && late != null && late > 0;
     return RecentActivityItem(
       date: item['date'] ?? '',
-      status: item['status'] ?? 'Hadir',
+      // Format durasi di sisi app ("Telat 7j 8m"); server lama mengirim "Telat 428m".
+      status: isLate ? 'Telat ${shortMinutes(late)}' : (item['status'] ?? 'Hadir'),
+      lateMinutes: isLate ? late : null,
       time: item['time'] ?? '',
       type: statusType,
       isCheckIn: item['is_checkout'] == false,

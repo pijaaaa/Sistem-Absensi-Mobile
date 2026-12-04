@@ -186,6 +186,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ),
                     );
                     ref.invalidate(recentActivityProvider);
+                    ref.invalidate(workDistanceProvider);
                     ref.invalidate(leaveBalanceProvider);
                     if (isManager) ref.invalidate(teamStatsProvider);
                   },
@@ -415,6 +416,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     value: '$totalLate',
                     icon: Icons.warning_amber_rounded,
                     iconColor: AppColors.warningYellow,
+                    onTap: () => context.go('/history'),
                   ),
                 ),
                 const SizedBox(width: AppTheme.spacingSM),
@@ -571,14 +573,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               );
             }
-            // Beranda hanya 5 aktivitas terbaru; sisanya di "Lihat Semua".
-            final latest = items.take(5).toList();
+            // Beranda: 5 hari terbaru, satu baris per hari; sisanya di "Lihat Semua".
+            final latest = groupActivityByDay(items).take(5).toList();
             return AppCard(
               padding: EdgeInsets.zero,
               child: Column(
                 children: [
                   for (var i = 0; i < latest.length; i++) ...[
-                    ActivityTile(item: latest[i]),
+                    DayActivityTile(day: latest[i]),
                     if (i < latest.length - 1)
                       Divider(
                         height: 1,

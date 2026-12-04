@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:mobile/core/utils/duration_format.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile/core/widgets/confirm_dialog.dart';
 import 'package:mobile/core/widgets/motion.dart';
@@ -58,7 +62,7 @@ class TodayAttendanceCard extends ConsumerWidget {
           } else if (isCheckedIn) {
             // Toleransi (level hijau) tidak dihitung telat, sama seperti backend.
             if (today?.isLate == true && today?.lateLevel != 'green') {
-              statusText = 'Telat ${today?.lateMinutes ?? 0} mnt';
+              statusText = 'Telat ${shortMinutes(today?.lateMinutes ?? 0)}';
               statusType = today?.lateLevel == 'red'
                   ? StatusType.lateRed
                   : StatusType.lateYellow;
@@ -67,8 +71,15 @@ class TodayAttendanceCard extends ConsumerWidget {
               statusType = StatusType.present;
             }
           } else if (today?.isLeave == true) {
-            statusText = 'Izin/Cuti';
-            statusType = StatusType.leave;
+            (statusText, statusType) = switch (today!.status) {
+              'sakit' => ('Sakit', StatusType.sick),
+              'izin' => ('Izin', StatusType.permission),
+              'dinas' => ('Dinas', StatusType.dinas),
+              _ => ('Cuti', StatusType.leave),
+            };
+          } else if (today?.status == 'libur') {
+            statusText = 'Libur';
+            statusType = StatusType.holiday;
           } else if (today?.isAbsent == true) {
             statusText = 'Alfa';
             statusType = StatusType.absent;
@@ -77,6 +88,19 @@ class TodayAttendanceCard extends ConsumerWidget {
           final authState = ref.watch(authStateProvider);
           final locationName =
               authState.employee?.workLocation?.name ?? 'Lokasi kerja';
+
+          // Hari ini tidak wajib absen (libur / cuti / sakit / izin / dinas).
+          final offDayNote = isCheckedIn
+              ? null
+              : switch (today?.status) {
+                  'libur' => 'Hari ini libur. Absen hanya bila diminta masuk.',
+                  'cuti' => 'Anda sedang cuti hari ini.',
+                  'sakit' =>
+                    'Anda tercatat sakit hari ini. Semoga lekas pulih.',
+                  'izin' => 'Anda sedang izin hari ini.',
+                  'dinas' => 'Anda sedang dinas hari ini.',
+                  _ => null,
+                };
 
           final targetDays = _weekdaysElapsed(DateTime.now());
           final progress = targetDays == 0
@@ -105,6 +129,16 @@ class TodayAttendanceCard extends ConsumerWidget {
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
+              if (offDayNote != null) ...[
+                const SizedBox(height: AppTheme.spacingSM),
+                _InfoNote(text: offDayNote),
+              ] else
+                _WorkClockLine(
+                  workStart: summary.workStart,
+                  workEnd: summary.workEnd,
+                  checkIn: today?.checkIn,
+                  checkOut: today?.checkOut,
+                ),
               const SizedBox(height: AppTheme.spacingMD),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -144,6 +178,7 @@ class TodayAttendanceCard extends ConsumerWidget {
                             ),
                           ],
                         ),
+                        if (!isCheckedOut) const _DistanceLine(),
                       ],
                     ),
                   ),
@@ -156,15 +191,15 @@ class TodayAttendanceCard extends ConsumerWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         AnimatedCount(
-                          value: '${summary.totalPresent}',
-                          style: theme.textTheme.titleLarge?.copyWith(
+                          value: '${summary.totalPresent}/$targetDays',
+                          style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w600,
                             height: 1.0,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'hadir',
+                          'hari hadir',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                             fontSize: 10,
@@ -213,8 +248,8 @@ class TodayAttendanceCard extends ConsumerWidget {
                   label: pendingTypes.contains(false)
                       ? 'Pulang tersimpan'
                       : pendingTypes.contains(true)
-                          ? 'Masuk tersimpan'
-                          : 'Mode offline',
+                      ? 'Masuk tersimpan'
+                      : 'Mode offline',
                   type: StatusType.pending,
                 ),
               ],
@@ -289,13 +324,6 @@ class _AttendanceActions extends StatelessWidget {
     return now.isBefore(end) ? end.difference(now).inMinutes : 0;
   }
 
-  String _duration(int minutes) {
-    final h = minutes ~/ 60;
-    final m = minutes % 60;
-    if (h == 0) return '$m menit';
-    return m == 0 ? '$h jam' : '$h jam $m menit';
-  }
-
   Future<void> _checkOut(BuildContext context) async {
     HapticFeedback.mediumImpact();
     final early = _minutesEarly(DateTime.now());
@@ -305,7 +333,7 @@ class _AttendanceActions extends StatelessWidget {
         context: context,
         title: 'Pulang lebih awal?',
         content:
-            'Jam pulang $workEnd. Anda akan pulang ${_duration(early)} lebih awal '
+            'Jam pulang $workEnd. Anda akan pulang ${longMinutes(early)} lebih awal '
             'dan tercatat sebagai pulang cepat.',
         confirmText: 'Tetap Pulang',
         isDestructive: true,
@@ -339,9 +367,7 @@ class _AttendanceActions extends StatelessWidget {
           child: Pressable(
             onTap: isCheckedOut ? null : () {},
             child: OutlinedButton.icon(
-              onPressed: isCheckedOut
-                  ? null
-                  : () => _checkOut(context),
+              onPressed: isCheckedOut ? null : () => _checkOut(context),
               icon: const Icon(Icons.logout_rounded, size: 18),
               label: Text(isCheckedOut ? 'Sudah Pulang' : 'Pulang'),
             ),
@@ -367,7 +393,8 @@ class _TimeBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     // Hijau brand terlalu gelap di atas kartu mode gelap.
-    final color = theme.brightness == Brightness.dark && accent == AppColors.primary
+    final color =
+        theme.brightness == Brightness.dark && accent == AppColors.primary
         ? AppColors.primaryMuted
         : accent;
     return Column(
@@ -397,15 +424,247 @@ class _TimeBlock extends StatelessWidget {
             key: ValueKey(value),
             style: theme.textTheme.headlineSmall?.copyWith(
               fontWeight: FontWeight.w600,
-              color: value == null
-                  ? theme.colorScheme.onSurfaceVariant
-                  : color,
+              color: value == null ? theme.colorScheme.onSurfaceVariant : color,
               letterSpacing: 0.5,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Catatan netral di kartu absen (mis. hari libur / sedang cuti).
+class _InfoNote extends StatelessWidget {
+  final String text;
+  const _InfoNote({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(AppTheme.radiusSM),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.event_available_rounded,
+            size: 18,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: theme.textTheme.bodySmall?.copyWith(height: 1.4),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Satu baris status yang mengikuti jam: menjelang masuk, lama bekerja,
+/// waktu menuju pulang, atau total kerja. Diperbarui tiap menit.
+class _WorkClockLine extends StatefulWidget {
+  final String workStart;
+  final String workEnd;
+  final String? checkIn;
+  final String? checkOut;
+
+  const _WorkClockLine({
+    required this.workStart,
+    required this.workEnd,
+    required this.checkIn,
+    required this.checkOut,
+  });
+
+  @override
+  State<_WorkClockLine> createState() => _WorkClockLineState();
+}
+
+class _WorkClockLineState extends State<_WorkClockLine> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final line = workClockText(
+      now: DateTime.now(),
+      workStart: widget.workStart,
+      workEnd: widget.workEnd,
+      checkIn: widget.checkIn,
+      checkOut: widget.checkOut,
+    );
+    if (line == null) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final color = line.warn
+        ? AppColors.warningYellow
+        : theme.colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(
+        children: [
+          Icon(line.icon, size: 16, color: color),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              line.text,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Teks status waktu kerja; null bila tidak ada yang perlu ditampilkan.
+@visibleForTesting
+({String text, IconData icon, bool warn})? workClockText({
+  required DateTime now,
+  required String workStart,
+  required String workEnd,
+  String? checkIn,
+  String? checkOut,
+}) {
+  DateTime? at(String? hhmm) {
+    if (hhmm == null) return null;
+    final p = hhmm.split(':');
+    final h = int.tryParse(p.first);
+    final m = p.length > 1 ? int.tryParse(p[1]) : 0;
+    if (h == null || m == null) return null;
+    return DateTime(now.year, now.month, now.day, h, m);
+  }
+
+  final start = at(workStart);
+  final end = at(workEnd);
+  final inAt = at(checkIn);
+  final outAt = at(checkOut);
+  if (start == null || end == null) return null;
+
+  if (inAt != null && outAt != null) {
+    return (
+      text: 'Total kerja ${longMinutes(outAt.difference(inAt).inMinutes)}',
+      icon: Icons.task_alt_rounded,
+      warn: false,
+    );
+  }
+  if (inAt != null) {
+    final worked = shortMinutes(now.difference(inAt).inMinutes);
+    final tail = now.isBefore(end)
+        ? 'pulang dalam ${shortMinutes(end.difference(now).inMinutes)}'
+        : 'sudah waktunya pulang';
+    return (
+      text: 'Sudah bekerja $worked · $tail',
+      icon: Icons.timelapse_rounded,
+      warn: false,
+    );
+  }
+  if (now.isBefore(start)) {
+    final left = start.difference(now).inMinutes;
+    // Terlalu jauh dari jam masuk (mis. dini hari) tidak perlu ditampilkan.
+    if (left > 180) return null;
+    return (
+      text: 'Jam masuk dalam ${shortMinutes(left)}',
+      icon: Icons.schedule_rounded,
+      warn: false,
+    );
+  }
+  if (now.isBefore(end)) {
+    return (
+      text: 'Lewat jam masuk ${shortMinutes(now.difference(start).inMinutes)}',
+      icon: Icons.warning_amber_rounded,
+      warn: true,
+    );
+  }
+  return null;
+}
+
+/// Jarak ke titik lokasi kerja (hanya mode titik + izin lokasi sudah ada).
+/// Tidak meminta izin di Beranda; izin diminta saat alur absen.
+final workDistanceProvider =
+    FutureProvider.autoDispose<({double meters, int radius})?>((ref) async {
+      final loc = ref.watch(authStateProvider).employee?.workLocation;
+      if (loc == null ||
+          loc.mode != 'point' ||
+          loc.lat == null ||
+          loc.lng == null) {
+        return null;
+      }
+      if (!await Geolocator.isLocationServiceEnabled()) return null;
+      final permission = await Geolocator.checkPermission();
+      if (permission != LocationPermission.whileInUse &&
+          permission != LocationPermission.always) {
+        return null;
+      }
+      final pos =
+          await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.medium,
+              timeLimit: Duration(seconds: 10),
+            ),
+          ).catchError(
+            (_) async =>
+                await Geolocator.getLastKnownPosition() ??
+                (throw StateError('lokasi tidak tersedia')),
+          );
+      return (
+        meters: Geolocator.distanceBetween(
+          pos.latitude,
+          pos.longitude,
+          loc.lat!,
+          loc.lng!,
+        ),
+        radius: loc.radiusM ?? 100,
+      );
+    });
+
+class _DistanceLine extends ConsumerWidget {
+  const _DistanceLine();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final d = ref.watch(workDistanceProvider).valueOrNull;
+    if (d == null) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final inside = d.meters <= d.radius;
+    final dist = d.meters < 1000
+        ? '${d.meters.round()} m'
+        : '${(d.meters / 1000).toStringAsFixed(1).replaceAll('.', ',')} km';
+    final color = inside ? AppColors.success : AppColors.warningYellow;
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, left: 22),
+      child: Text(
+        inside
+            ? '$dist · dalam radius ✓'
+            : '$dist · di luar radius ${d.radius} m',
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: color,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
     );
   }
 }

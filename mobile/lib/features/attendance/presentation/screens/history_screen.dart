@@ -1,4 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
+import 'package:mobile/core/utils/duration_format.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile/core/widgets/app_card.dart';
 import 'package:flutter/services.dart';
@@ -257,7 +258,7 @@ class _MonthSummaryCard extends StatelessWidget {
             _buildSummaryRow(
               context,
               'Telat',
-              '${summary.totalLate} hari · ${summary.totalMinutesLate} mnt',
+              '${summary.totalLate} hari · ${shortMinutes(summary.totalMinutesLate)}',
               AppColors.warningYellow,
             ),
             _buildSummaryRow(
@@ -642,7 +643,7 @@ class _AttendanceDetailSheet extends StatelessWidget {
                   context,
                   'Keterlambatan',
                   status?.lateMinutes != null && status!.lateMinutes! > 0
-                      ? '${status!.lateMinutes} menit'
+                      ? longMinutes(status!.lateMinutes!)
                       : 'Tepat waktu',
                 ),
                 if (status?.isDinas == true)

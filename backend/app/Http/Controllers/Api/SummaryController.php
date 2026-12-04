@@ -94,6 +94,7 @@ class SummaryController extends Controller
                     'time' => $att->check_in_at?->format('H:i') ?? '',
                     'type' => ! $isLate ? 'present' : ($att->late_level === 'red' ? 'lateRed' : 'lateYellow'),
                     'is_checkout' => false,
+                    'late_minutes' => $isLate ? (int) $att->late_minutes : null,
                 ];
             }
         }

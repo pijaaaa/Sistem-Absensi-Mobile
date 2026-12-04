@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile/core/utils/duration_format.dart';
 import 'package:mobile/core/theme/app_colors.dart';
 import 'package:mobile/core/widgets/app_card.dart';
 import 'package:mobile/features/attendance/data/models/team_attendance_detail_model.dart';
@@ -117,7 +118,7 @@ class EmployeeAttendanceCard extends StatelessWidget {
                 if (employee.isLate)
                   _buildBadge(
                     context,
-                    label: 'Telat ${employee.lateMinutes} menit',
+                    label: 'Telat ${shortMinutes(employee.lateMinutes)}',
                     color: AppColors.error,
                   ),
                 
