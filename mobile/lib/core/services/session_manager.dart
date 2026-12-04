@@ -28,6 +28,8 @@ class SessionManager {
       await _prefs?.remove(StorageKeys.accessToken);
     }
     _token = await _secure.read(key: StorageKeys.accessToken);
+    // Versi lama menyimpan salinan template wajah yang tak pernah dipakai; hapus.
+    await _secure.delete(key: 'secure_face_template');
   }
 
   static Future<void> saveToken(String token) async {

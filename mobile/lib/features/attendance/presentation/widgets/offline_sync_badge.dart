@@ -3,78 +3,108 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile/core/theme/app_colors.dart';
 import 'package:mobile/features/attendance/presentation/providers/attendance_providers.dart';
+import 'package:mobile/features/attendance/presentation/providers/summary_providers.dart';
+import 'package:mobile/features/auth/presentation/providers/auth_providers.dart';
 
-/// Widget untuk menampilkan status online / offline / "N menunggu sync"
-class OfflineSyncBadge extends ConsumerWidget {
+/// Status koneksi + antrean absen offline di Beranda:
+/// "Online", "Offline" (absen disimpan di HP), atau "N belum tersinkron" + tombol Sinkron.
+class OfflineSyncBadge extends ConsumerStatefulWidget {
   const OfflineSyncBadge({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final pendingCountAsync = ref.watch(pendingCountProvider);
+  ConsumerState<OfflineSyncBadge> createState() => _OfflineSyncBadgeState();
+}
 
-    return pendingCountAsync.when(
-      data: (count) {
-        if (count == 0) {
-          // Tampilkan badge Online / Offline standar jika tidak ada pending queue
-          return GestureDetector(
-            onTap: () => context.push('/offline-queue'),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: AppColors.success.withValues(alpha: 0.1),
-                border: Border.all(color: AppColors.success.withValues(alpha: 0.3)),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const ContainerDot(color: AppColors.success),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Online',
-                    style: TextStyle(
-                      color: AppColors.success,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }
+class _OfflineSyncBadgeState extends ConsumerState<OfflineSyncBadge> {
+  bool _syncing = false;
 
-        return GestureDetector(
-          onTap: () => context.push('/offline-queue'),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: AppColors.pending.withValues(alpha: 0.15),
-              border: Border.all(color: AppColors.pending.withValues(alpha: 0.4)),
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.cloud_off, color: AppColors.pending, size: 16),
-                const SizedBox(width: 6),
-                Text(
-                  '$count menunggu sync',
-                  style: const TextStyle(
-                    color: AppColors.pending,
+  Future<void> _syncNow() async {
+    setState(() => _syncing = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final authState = ref.read(authStateProvider);
+      final userId = authState.user?.id ?? authState.employee?.id ?? 0;
+      final result = await ref
+          .read(offlineAttendanceServiceProvider)
+          .syncPendingAttendances(userId);
+      messenger.showSnackBar(SnackBar(
+        content: Text(result.message),
+        backgroundColor: result.success ? AppColors.success : AppColors.error,
+      ));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(
+        content: Text('Sinkron gagal: $e'),
+        backgroundColor: AppColors.error,
+      ));
+    } finally {
+      ref.invalidate(pendingCountProvider);
+      ref.invalidate(pendingOfflineTypesProvider);
+      ref.invalidate(monthlySummaryProvider);
+      if (mounted) setState(() => _syncing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final count = ref.watch(pendingCountProvider).valueOrNull;
+    if (count == null) return const SizedBox.shrink();
+    // Belum tahu status jaringan → anggap online agar tidak menakut-nakuti.
+    final online = ref.watch(isOnlineProvider).valueOrNull ?? true;
+
+    final (color, icon, label) = switch ((count, online)) {
+      (0, true) => (AppColors.success, null, 'Online'),
+      (0, false) => (AppColors.grey, Icons.cloud_off_rounded,
+          'Offline · absen tetap disimpan di HP'),
+      _ => (AppColors.pending, Icons.cloud_upload_outlined,
+          '$count absen belum tersinkron'),
+    };
+
+    return Semantics(
+      button: true,
+      label: '$label. Buka antrean offline',
+      child: GestureDetector(
+        onTap: () => context.push('/offline-queue'),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 36),
+          padding: const EdgeInsets.fromLTRB(12, 4, 6, 4),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.12),
+            border: Border.all(color: color.withValues(alpha: 0.35)),
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Row(
+            children: [
+              if (icon == null)
+                ContainerDot(color: color)
+              else
+                Icon(icon, color: color, size: 16),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: color,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(width: 4),
-                const Icon(Icons.chevron_right, color: AppColors.pending, size: 14),
-              ],
-            ),
+              ),
+              if (count > 0 && online)
+                TextButton(
+                  onPressed: _syncing ? null : _syncNow,
+                  style: TextButton.styleFrom(
+                    foregroundColor: color,
+                    visualDensity: VisualDensity.compact,
+                    minimumSize: const Size(0, 32),
+                  ),
+                  child: Text(_syncing ? 'Menyinkron…' : 'Sinkron'),
+                )
+              else
+                Icon(Icons.chevron_right, color: color, size: 16),
+            ],
           ),
-        );
-      },
-      loading: () => const SizedBox.shrink(),
-      error: (_, e) => const SizedBox.shrink(),
+        ),
+      ),
     );
   }
 }

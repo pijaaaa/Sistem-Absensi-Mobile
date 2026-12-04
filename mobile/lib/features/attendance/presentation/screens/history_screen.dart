@@ -845,13 +845,16 @@ class _CalendarLegend extends StatelessWidget {
   const _CalendarLegend();
 
   static const _items = [
+    // Harus sama dengan _CalendarGrid._getStatusColor.
     ('Hadir', AppColors.success),
-    ('Telat', AppColors.warningYellow),
+    ('Telat ringan', AppColors.warningYellow),
+    ('Telat berat', AppColors.error),
     ('Cuti', AppColors.info),
     ('Sakit', AppColors.purple),
     ('Izin', AppColors.cyan),
     ('Dinas', AppColors.teal),
     ('Alfa', AppColors.alpha),
+    ('Libur', AppColors.grey),
   ];
 
   @override

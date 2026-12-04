@@ -1,5 +1,4 @@
 import 'dart:typed_data';
-import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -7,7 +6,6 @@ import 'package:mobile/core/widgets/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mobile/core/theme/app_colors.dart';
 import 'package:mobile/core/widgets/app_button.dart';
 import 'package:mobile/features/attendance/presentation/screens/camera_face_screen.dart';
@@ -112,18 +110,9 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
           ? response['data']['count'] ?? photos.length
           : (response['count'] ?? photos.length);
 
-      // Secure local template download & encryption
-      final templateEmbedding = await dataSource.downloadTemplate();
-      if (templateEmbedding != null) {
-        const secureStorage = FlutterSecureStorage();
-        final jsonString = jsonEncode(templateEmbedding);
-        // Encrypt & store locally securely
-        await secureStorage.write(
-          key: 'secure_face_template',
-          value: jsonString,
-        );
-        setState(() => _hasTemplateDownloaded = true);
-      }
+      // Template hanya disimpan di server (verifikasi wajah dilakukan server);
+      // tidak ada salinan biometrik di HP.
+      setState(() => _hasTemplateDownloaded = true);
       // Status "Data Wajah" di Pengaturan ikut diperbarui.
       ref.invalidate(hasFaceTemplateProvider);
 
@@ -131,7 +120,7 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Wajah berhasil didaftarkan ($count sampel) & template terenkripsi lokal.',
+              'Wajah berhasil didaftarkan ($count sampel).',
             ),
           ),
         );

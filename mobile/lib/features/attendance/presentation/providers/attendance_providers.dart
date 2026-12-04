@@ -80,6 +80,15 @@ final pendingCountProvider = StreamProvider<int>((ref) async* {
   }
 });
 
+/// true bila HP punya jaringan (Wi-Fi/seluler); diperbarui saat berubah.
+final isOnlineProvider = StreamProvider<bool>((ref) async* {
+  final connectivity = ref.watch(connectivityProvider);
+  bool online(List<ConnectivityResult> r) =>
+      r.any((e) => e != ConnectivityResult.none);
+  yield online(await connectivity.checkConnectivity());
+  yield* connectivity.onConnectivityChanged.map(online);
+});
+
 final pendingOfflineTypesProvider = FutureProvider<Set<bool>>((ref) async {
   final db = ref.watch(offlineDatabaseProvider);
   final authState = ref.watch(authStateProvider);
