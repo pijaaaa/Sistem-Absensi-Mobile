@@ -22,13 +22,18 @@ class RolePermissionSeeder extends Seeder
     ];
 
     private const EXTRA = [
-        'karyawan' => ['leave_requests.view', 'leave_requests.create', 'attendance.create'],
+        'karyawan' => [
+            'leave_requests.view', 'leave_requests.create', 'attendance.create',
+            'attendance_corrections.view', 'attendance_corrections.create',
+        ],
         'manager_department' => [
             'leave_requests.view', 'leave_requests.create', 'leave_requests.approve',
             'attendance.create',
             'attendance_approval.view', 'attendance_approval.approve',
+            'attendance_corrections.view', 'attendance_corrections.create', 'attendance_corrections.approve',
         ],
         'hr' => [
+            'attendance_corrections.view', 'attendance_corrections.approve',
             'leave_requests.view', 'leave_requests.approve',
             'attendance_approval.view', 'attendance_approval.approve',
             'attendance_reports.view', 'attendance_reports.export',

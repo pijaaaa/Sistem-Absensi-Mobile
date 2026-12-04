@@ -102,7 +102,10 @@ class TodayAttendanceCard extends ConsumerWidget {
                   _ => null,
                 };
 
-          final targetDays = _weekdaysElapsed(DateTime.now());
+          // Dari kalender server (sudah memperhitungkan libur & cuti); minimal = hadir.
+          final targetDays = summary.requiredWorkdays < summary.totalPresent
+              ? summary.totalPresent
+              : summary.requiredWorkdays;
           final progress = targetDays == 0
               ? 0.0
               : summary.totalPresent / targetDays;
@@ -286,18 +289,6 @@ class TodayAttendanceCard extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  int _weekdaysElapsed(DateTime now) {
-    int count = 0;
-    for (int day = 1; day <= now.day; day++) {
-      final date = DateTime(now.year, now.month, day);
-      if (date.weekday != DateTime.saturday &&
-          date.weekday != DateTime.sunday) {
-        count++;
-      }
-    }
-    return count;
   }
 }
 

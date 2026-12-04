@@ -104,6 +104,7 @@ class PushNotificationService {
         'reminder_forgot_checkout' => channelIdReminder,
         'leave_request_new' ||
         'backup_attendance_request' ||
+        'correction_request_new' ||
         'pending_approval_digest' => channelIdApproval,
         _ => channelIdInfo,
       };
@@ -115,7 +116,9 @@ class PushNotificationService {
         'absent_marked' => '/history',
         'leave_request_new' ||
         'backup_attendance_request' ||
+        'correction_request_new' ||
         'pending_approval_digest' => '/approval',
+        'correction_decision' => '/activity',
         'leave_decision' => '/leave-requests',
         'backup_attendance_decision' => '/activity',
         'offline_sync_result' => '/offline-history',

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:mobile/core/constants/storage_keys.dart';
 import 'package:mobile/core/network/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mobile/features/correction/correction_providers.dart';
 import 'package:mobile/core/services/attendance_reminder_service.dart';
 import 'package:mobile/features/leave/presentation/screens/leave_request_detail_screen.dart';
 import 'package:go_router/go_router.dart';
@@ -118,11 +119,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ],
   ];
 
+  // Kebiasaan sapaan Indonesia: pagi 04–10, siang 11–14, sore 15–17, malam 18–03.
   String _greeting(int hour) {
-    if (hour < 5) return 'Selamat Malam';
-    if (hour < 11) return 'Selamat Pagi';
-    if (hour < 17) return 'Selamat Siang';
-    return 'Selamat Sore';
+    if (hour >= 4 && hour < 11) return 'Selamat Pagi';
+    if (hour >= 11 && hour < 15) return 'Selamat Siang';
+    if (hour >= 15 && hour < 18) return 'Selamat Sore';
+    return 'Selamat Malam';
   }
 
   String _monthName(int month) {
@@ -187,6 +189,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     );
                     ref.invalidate(recentActivityProvider);
                     ref.invalidate(workDistanceProvider);
+                    ref.invalidate(myCorrectionsProvider);
                     ref.invalidate(leaveBalanceProvider);
                     if (isManager) ref.invalidate(teamStatsProvider);
                   },

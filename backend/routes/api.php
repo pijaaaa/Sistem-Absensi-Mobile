@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AttendanceApprovalController;
 use App\Http\Controllers\Api\AttendanceController;
+use App\Http\Controllers\Api\AttendanceCorrectionController;
 use App\Http\Controllers\Api\AttendanceSyncController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DepartmentController;
@@ -71,6 +72,17 @@ Route::middleware('auth:sanctum')->group(function () {
         ->middleware('permission:leave_requests.approve');
     Route::post('/leave-approval/{leave}/reject', [LeaveRequestController::class, 'reject'])
         ->middleware('permission:leave_requests.approve');
+
+    Route::post('/attendance-corrections', [AttendanceCorrectionController::class, 'store'])
+        ->middleware(['permission:attendance_corrections.create', 'throttle:20,1']);
+    Route::get('/attendance-corrections', [AttendanceCorrectionController::class, 'index'])
+        ->middleware('permission:attendance_corrections.view');
+    Route::get('/attendance-correction-approval', [AttendanceCorrectionController::class, 'inbox'])
+        ->middleware('permission:attendance_corrections.approve');
+    Route::post('/attendance-correction-approval/{correction}/approve', [AttendanceCorrectionController::class, 'approve'])
+        ->middleware('permission:attendance_corrections.approve');
+    Route::post('/attendance-correction-approval/{correction}/reject', [AttendanceCorrectionController::class, 'reject'])
+        ->middleware('permission:attendance_corrections.approve');
 
     Route::get('/attendance/summary', [SummaryController::class, 'self'])
         ->middleware('permission:attendance.view');

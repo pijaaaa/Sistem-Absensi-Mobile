@@ -190,6 +190,8 @@ class NotificationScreen extends ConsumerWidget {
           Icons.fact_check_outlined,
         'leave_decision' || 'leave_balance_expiring' => Icons.event_note_outlined,
         'backup_attendance_decision' => Icons.verified_outlined,
+        'correction_request_new' || 'correction_decision' =>
+          Icons.edit_calendar_outlined,
         'offline_sync_result' => Icons.cloud_done_outlined,
         'absent_marked' => Icons.event_busy_outlined,
         'device_registered' => Icons.smartphone_outlined,

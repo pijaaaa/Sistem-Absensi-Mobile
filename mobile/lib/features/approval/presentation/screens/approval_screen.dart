@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile/core/widgets/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mobile/features/correction/presentation/correction_approvals.dart';
 import 'package:mobile/core/theme/app_colors.dart';
 import 'package:mobile/core/widgets/app_avatar.dart';
 import 'package:mobile/core/widgets/app_button.dart';
@@ -38,7 +39,7 @@ class _ApprovalScreenState extends ConsumerState<ApprovalScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this)
+    _tabController = TabController(length: 3, vsync: this)
       ..addListener(() => setState(() {})); // chip jenis hanya di tab Pengajuan
   }
 
@@ -109,6 +110,7 @@ class _ApprovalScreenState extends ConsumerState<ApprovalScreen>
           tabs: const [
             Tab(text: 'Pengajuan'),
             Tab(text: 'Kehadiran'),
+            Tab(text: 'Koreksi'),
           ],
         ),
       ),
@@ -128,6 +130,7 @@ class _ApprovalScreenState extends ConsumerState<ApprovalScreen>
                   selectedStatus: _selectedStatus,
                   query: _query,
                 ),
+                CorrectionApprovals(query: _query),
               ],
             ),
           ),

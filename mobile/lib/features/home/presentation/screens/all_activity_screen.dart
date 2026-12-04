@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:mobile/core/providers/paged_list.dart';
 import 'package:mobile/core/widgets/load_more_footer.dart';
 import 'package:mobile/core/theme/app_theme.dart';
@@ -32,12 +33,15 @@ class AllActivityScreen extends ConsumerWidget {
             );
           }
 
-          // Kelompokkan per tanggal; urutan dari API sudah terbaru dulu.
-          final groups = <String, List<RecentActivityItem>>{};
-          for (final item in items) {
-            groups.putIfAbsent(item.date, () => []).add(item);
+          // Satu baris per hari (sama dengan Beranda), dikelompokkan per bulan.
+          final months = <String, List<DayActivity>>{};
+          for (final day in groupActivityByDay(items)) {
+            final key = day.date == null
+                ? day.rawDate
+                : DateFormat('MMMM yyyy', 'id_ID').format(day.date!);
+            months.putIfAbsent(key, () => []).add(day);
           }
-          final dates = groups.keys.toList();
+          final keys = months.keys.toList();
 
           return RefreshIndicator(
             onRefresh: () => ref.read(allActivityProvider.notifier).refresh(),
@@ -54,14 +58,14 @@ class AllActivityScreen extends ConsumerWidget {
                   AppTheme.spacingMD,
                   AppTheme.spacingXL,
                 ),
-                itemCount: dates.length + (paged.loadingMore ? 1 : 0),
-                itemBuilder: (context, index) => index == dates.length
+                itemCount: keys.length + (paged.loadingMore ? 1 : 0),
+                itemBuilder: (context, index) => index == keys.length
                     ? const LoadMoreFooter()
                     : StaggerItem(
                         index: index,
-                        child: _DayGroup(
-                          date: dates[index],
-                          items: groups[dates[index]]!,
+                        child: _MonthGroup(
+                          month: keys[index],
+                          days: months[keys[index]]!,
                         ),
                       ),
               ),
@@ -88,11 +92,11 @@ class AllActivityScreen extends ConsumerWidget {
   }
 }
 
-class _DayGroup extends StatelessWidget {
-  final String date;
-  final List<RecentActivityItem> items;
+class _MonthGroup extends StatelessWidget {
+  final String month;
+  final List<DayActivity> days;
 
-  const _DayGroup({required this.date, required this.items});
+  const _MonthGroup({required this.month, required this.days});
 
   @override
   Widget build(BuildContext context) {
@@ -105,7 +109,7 @@ class _DayGroup extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 8),
             child: Text(
-              date,
+              month,
               style: theme.textTheme.labelLarge?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
                 fontWeight: FontWeight.w600,
@@ -116,9 +120,9 @@ class _DayGroup extends StatelessWidget {
             padding: EdgeInsets.zero,
             child: Column(
               children: [
-                for (var i = 0; i < items.length; i++) ...[
-                  ActivityTile(item: items[i], showDate: false),
-                  if (i < items.length - 1)
+                for (var i = 0; i < days.length; i++) ...[
+                  DayActivityTile(day: days[i]),
+                  if (i < days.length - 1)
                     Divider(
                       height: 1,
                       indent: AppTheme.spacingMD,

@@ -115,6 +115,15 @@ class AttendanceSummaryModel {
     return calendar[dateKey];
   }
 
+  /// Hari kerja wajib yang sudah berjalan bulan ini: hari hadir/telat/alfa.
+  /// Libur, cuti/sakit/izin/dinas, dan hari yang belum tiba tidak dihitung.
+  int get requiredWorkdays => calendar.values
+      .where((d) => const {
+            'hadir', 'present', 'telat_kuning', 'late_yellow',
+            'telat_merah', 'late_red', 'alfa', 'absent',
+          }.contains(d.status))
+      .length;
+
   bool get isCheckedInToday {
     final day = today;
     return day != null && day.checkIn != null;

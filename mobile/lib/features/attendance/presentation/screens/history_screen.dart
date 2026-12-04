@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:mobile/core/widgets/app_card.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mobile/features/correction/presentation/correction_action.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile/core/theme/app_colors.dart';
 import 'package:mobile/core/widgets/status_chip.dart';
@@ -660,6 +661,14 @@ class _AttendanceDetailSheet extends StatelessWidget {
                     'Tercatat Offline',
                     AppColors.warningYellow,
                   ),
+                const SizedBox(height: 8),
+                // Lupa absen masuk (alfa) atau lupa absen pulang → ajukan koreksi.
+                CorrectionActionForDay(
+                  date: date,
+                  checkIn: status?.checkIn,
+                  checkOut: status?.checkOut,
+                  isAbsent: status?.isAbsent ?? false,
+                ),
               ],
             ),
           ),
