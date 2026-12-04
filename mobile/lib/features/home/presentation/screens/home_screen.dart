@@ -45,6 +45,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// True setelah beranda di-scroll; hanya saat itu strip status bar tampil.
   final _scrolled = ValueNotifier(false);
 
+  /// Cegah membuka layar wajib ganti password berulang kali dalam satu build.
+  bool _forcingPasswordChange = false;
+
   @override
   void dispose() {
     _scrolled.dispose();
@@ -161,6 +164,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final authState = ref.watch(authStateProvider);
+    // Password dari admin: wajib diganti sebelum memakai aplikasi.
+    if (authState.user?.mustChangePassword == true && !_forcingPasswordChange) {
+      _forcingPasswordChange = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) context.go('/change-password?forced=1');
+        _forcingPasswordChange = false;
+      });
+    }
     final isManager = authState.user?.role == 'manager_department';
     final homeInitAsync = ref.watch(homeInitProvider);
 

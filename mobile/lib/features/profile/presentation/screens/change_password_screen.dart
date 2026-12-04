@@ -3,13 +3,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mobile/core/models/user_model.dart';
 import 'package:mobile/core/network/providers.dart';
+import 'package:mobile/core/providers/app_state_provider.dart';
+import 'package:mobile/features/auth/presentation/providers/auth_providers.dart';
 import 'package:mobile/core/widgets/app_button.dart';
 import 'package:mobile/core/widgets/motion.dart';
 
 /// Ganti password sendiri (PUT /me/password). Sesi di perangkat lain dicabut server.
 class ChangePasswordScreen extends ConsumerStatefulWidget {
-  const ChangePasswordScreen({super.key});
+  /// Wajib ganti (password dari admin): tidak bisa kembali, hanya ganti atau keluar.
+  final bool forced;
+
+  const ChangePasswordScreen({super.key, this.forced = false});
 
   @override
   ConsumerState<ChangePasswordScreen> createState() => _ChangePasswordScreenState();
@@ -44,10 +50,20 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
         'password_confirmation': _confirm.text,
       });
       HapticFeedback.mediumImpact();
+      // Kewajiban ganti password selesai (server sudah menghapus flag-nya).
+      final user = ref.read(authStateProvider).user;
+      if (user != null && user.mustChangePassword) {
+        final updated = UserModel.fromJson(
+          {...user.toJson(), 'must_change_password': false},
+        );
+        await ref.read(authRepositoryProvider).saveUserLocally(updated);
+        ref.read(authStateProvider.notifier).setUser(updated);
+      }
       messenger.showSnackBar(
         const SnackBar(content: Text('Password berhasil diubah')),
       );
-      if (mounted) context.pop();
+      if (!mounted) return;
+      widget.forced ? context.go('/home') : context.pop();
     } on DioException catch (e) {
       final data = e.response?.data;
       setState(() {
@@ -73,8 +89,14 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Ubah Password')),
+    final forced = widget.forced;
+    return PopScope(
+      canPop: !forced,
+      child: Scaffold(
+      appBar: AppBar(
+        title: Text(forced ? 'Buat Password Baru' : 'Ubah Password'),
+        automaticallyImplyLeading: !forced,
+      ),
       body: FadeSlideIn(
         child: Form(
           key: _formKey,
@@ -82,7 +104,9 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
             padding: const EdgeInsets.all(20),
             children: [
               Text(
-                'Gunakan minimal 8 karakter. Setelah diubah, akun Anda di perangkat lain akan keluar otomatis.',
+                forced
+                    ? 'Password Anda dibuat atau direset oleh admin. Demi keamanan, buat password baru (minimal 8 karakter) sebelum melanjutkan.'
+                    : 'Gunakan minimal 8 karakter. Setelah diubah, akun Anda di perangkat lain akan keluar otomatis.',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                   height: 1.5,
@@ -94,7 +118,9 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                 obscureText: _obscure,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.password],
-                decoration: _decoration('Password saat ini'),
+                decoration: _decoration(
+                  forced ? 'Password sementara dari admin' : 'Password saat ini',
+                ),
                 validator: (v) => (v == null || v.isEmpty) ? 'Wajib diisi' : null,
               ),
               const SizedBox(height: 16),
@@ -133,9 +159,19 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                 isLoading: _saving,
                 onPressed: _saving ? null : _submit,
               ),
+              if (forced) ...[
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: _saving
+                      ? null
+                      : () => ref.read(appStateProvider.notifier).logout(),
+                  child: const Text('Keluar'),
+                ),
+              ],
             ],
           ),
         ),
+      ),
       ),
     );
   }

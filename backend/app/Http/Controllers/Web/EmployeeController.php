@@ -36,6 +36,7 @@ class EmployeeController extends Controller
                 'name' => $request->validated('name'),
                 'email' => $request->validated('email'),
                 'password' => $request->validated('password'),
+                'must_change_password' => true, // password awal dari admin
                 'role' => $request->validated('role'),
                 'is_active' => $request->boolean('is_active', true),
             ]);
@@ -72,11 +73,18 @@ class EmployeeController extends Controller
                 'is_active' => $request->boolean('is_active', true),
             ];
 
-            if ($request->filled('password')) {
+            $passwordReset = $request->filled('password');
+            if ($passwordReset) {
                 $userData['password'] = $request->validated('password');
+                $userData['must_change_password'] = true;
             }
 
             $employee->user->update($userData);
+
+            // Reset oleh admin: semua sesi lama keluar; karyawan login ulang lalu wajib ganti password.
+            if ($passwordReset) {
+                $employee->user->tokens()->delete();
+            }
 
             $employee->update([
                 'nip' => $request->validated('nip'),

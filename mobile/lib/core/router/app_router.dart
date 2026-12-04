@@ -194,7 +194,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/change-password',
-        builder: (context, state) => const ChangePasswordScreen(),
+        builder: (context, state) => ChangePasswordScreen(
+          forced: state.uri.queryParameters['forced'] == '1',
+        ),
       ),
       GoRoute(
         path: '/account',

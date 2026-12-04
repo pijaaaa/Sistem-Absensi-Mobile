@@ -7,6 +7,9 @@ class UserModel {
   /// Relatif terhadap base URL API, mis. `/users/3/avatar?v=...`.
   final String? avatarUrl;
 
+  /// Password dibuat/direset admin → wajib diganti sebelum memakai aplikasi.
+  final bool mustChangePassword;
+
   UserModel({
     required this.id,
     required this.name,
@@ -14,6 +17,7 @@ class UserModel {
     required this.role,
     this.employee,
     this.avatarUrl,
+    this.mustChangePassword = false,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) => UserModel(
@@ -25,6 +29,7 @@ class UserModel {
         ? EmployeeModel.fromJson(json['employee'])
         : null,
     avatarUrl: json['avatar_url'] as String?,
+    mustChangePassword: json['must_change_password'] == true,
   );
 
   Map<String, dynamic> toJson() => {
@@ -33,6 +38,7 @@ class UserModel {
     'email': email,
     'role': role,
     'avatar_url': ?avatarUrl,
+    'must_change_password': mustChangePassword,
     if (employee != null) 'employee': employee!.toJson(),
   };
 }

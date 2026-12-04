@@ -15,6 +15,16 @@
         <x-form-field name="email" label="Email" type="email" :value="$employee->user?->email" />
         <x-form-field name="password" label="{{ $employee->exists ? 'Password (kosongkan bila tak diubah)' : 'Password' }}" type="password" />
         <x-form-field name="password_confirmation" label="Konfirmasi Password" type="password" />
+        <div class="col-span-2 -mt-3 mb-4 flex flex-wrap items-center gap-3">
+            <button type="button" id="generate-password"
+                class="rounded-lg border px-3 py-1.5 text-sm font-medium hover:bg-gray-50">
+                Buat password acak
+            </button>
+            <p id="generated-password-hint" class="hidden text-xs text-gray-600">
+                Berikan password ini ke karyawan. Saat login, ia wajib menggantinya
+                @if ($employee->exists) dan semua sesi lamanya akan keluar @endif.
+            </p>
+        </div>
         <div class="mb-4">
             <label class="mb-1 block text-sm font-medium">Role</label>
             <select name="role" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
@@ -54,4 +64,19 @@
         <a href="{{ route('employees.index') }}" class="rounded-lg border px-4 py-2 text-sm">Batal</a>
     </div>
 </form>
+
+<script>
+    // Password sementara: 10 karakter tanpa huruf/angka yang mirip (0/O, 1/l/I).
+    document.getElementById('generate-password').addEventListener('click', () => {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+        const bytes = crypto.getRandomValues(new Uint32Array(10));
+        const value = Array.from(bytes, b => chars[b % chars.length]).join('');
+        for (const id of ['password', 'password_confirmation']) {
+            const input = document.getElementById(id);
+            input.value = value;
+            input.type = 'text';
+        }
+        document.getElementById('generated-password-hint').classList.remove('hidden');
+    });
+</script>
 @endsection

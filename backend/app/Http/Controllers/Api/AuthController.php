@@ -87,7 +87,7 @@ class AuthController extends Controller
         ]);
 
         $user = $request->user();
-        $user->update(['password' => $data['password']]);
+        $user->update(['password' => $data['password'], 'must_change_password' => false]);
         $user->tokens()->where('id', '!=', $user->currentAccessToken()->id)->delete();
 
         return response()->json([

@@ -143,7 +143,7 @@ class AuthTest extends TestCase
 
     public function test_change_password_requires_current_and_revokes_other_sessions(): void
     {
-        $user = User::create(['name' => 'B', 'email' => 'ganti@example.com', 'password' => 'password', 'role' => 'karyawan', 'is_active' => true]);
+        $user = User::create(['name' => 'B', 'email' => 'ganti@example.com', 'password' => 'password', 'role' => 'karyawan', 'is_active' => true, 'must_change_password' => true]);
         $current = $user->createToken('hp-ini')->plainTextToken;
         $other = $user->createToken('hp-lain')->plainTextToken;
 
@@ -160,6 +160,7 @@ class AuthTest extends TestCase
         ])->assertOk();
 
         $this->assertTrue(\Illuminate\Support\Facades\Hash::check('passwordbaru1', $user->fresh()->password));
+        $this->assertFalse($user->fresh()->must_change_password);
         $this->assertSame(1, $user->tokens()->count());
         $this->app['auth']->forgetGuards();
         $this->withToken($other)->getJson('/api/me')->assertUnauthorized();

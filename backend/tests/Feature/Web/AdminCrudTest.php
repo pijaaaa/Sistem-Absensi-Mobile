@@ -105,8 +105,43 @@ class AdminCrudTest extends TestCase
             'is_active' => 1,
         ])->assertRedirect(route('employees.index'));
 
-        $this->assertDatabaseHas('users', ['email' => 'budi@example.com', 'role' => 'karyawan']);
+        $this->assertDatabaseHas('users', ['email' => 'budi@example.com', 'role' => 'karyawan', 'must_change_password' => true]);
         $this->assertDatabaseHas('employees', ['nip' => 'KRW-001', 'department_id' => $department->id]);
+    }
+
+    public function test_admin_password_reset_revokes_sessions_and_forces_change(): void
+    {
+        $user = $this->makeEmployeeUser('karyawan');
+        $employee = $user->employee;
+        $token = $user->createToken('hp')->plainTextToken;
+        $form = fn (array $extra = []) => $extra + [
+            'name' => $employee->name,
+            'email' => $user->email,
+            'nip' => $employee->nip,
+            'role' => 'karyawan',
+            'department_id' => $employee->department_id,
+            'work_location_id' => $employee->work_location_id,
+            'is_active' => 1,
+        ];
+
+        $this->superadmin();
+        // Tanpa password: sesi tetap.
+        $this->put("/employees/{$employee->id}", $form())->assertRedirect(route('employees.index'));
+        $this->assertSame(1, $user->tokens()->count());
+        $this->assertFalse($user->fresh()->must_change_password);
+
+        $this->put("/employees/{$employee->id}", $form([
+            'password' => 'Sementara9', 'password_confirmation' => 'Sementara9',
+        ]))->assertRedirect(route('employees.index'));
+
+        $this->assertSame(0, $user->tokens()->count());
+        $this->assertTrue($user->fresh()->must_change_password);
+
+        // Login dengan password sementara memberi tahu app; ganti password menghapus kewajiban.
+        $this->app['auth']->forgetGuards();
+        $login = $this->postJson('/api/auth/login', ['login' => $user->email, 'password' => 'Sementara9', 'device_uid' => 'dev-1', 'device_name' => 'HP'])
+            ->json();
+        $this->assertTrue((bool) data_get($login, 'data.user.must_change_password'));
     }
 
     public function test_employee_duplicate_nip_fails(): void
