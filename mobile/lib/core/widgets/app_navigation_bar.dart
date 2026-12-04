@@ -20,7 +20,8 @@ class AppNavigationBar extends ConsumerWidget {
     'home': (Icons.home_outlined, Icons.home_rounded),
     'history': (Icons.history_outlined, Icons.history_rounded),
     'leave': (Icons.event_note_outlined, Icons.event_note_rounded),
-    'profile': (Icons.person_outline_rounded, Icons.person_rounded),
+    // Tab "profile" kini berlabel Pengaturan; profil akun ada di /account.
+    'profile': (Icons.settings_outlined, Icons.settings_rounded),
     'approval': (Icons.fact_check_outlined, Icons.fact_check_rounded),
     'more': (Icons.grid_view_outlined, Icons.grid_view_rounded),
   };

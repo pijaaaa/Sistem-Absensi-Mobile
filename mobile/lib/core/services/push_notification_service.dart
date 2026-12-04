@@ -121,7 +121,7 @@ class PushNotificationService {
         'offline_sync_result' => '/offline-history',
         'team_daily_summary' => '/team-attendance-monitoring',
         'leave_balance_expiring' => '/leave',
-        'device_registered' => '/profile',
+        'device_registered' => '/account',
         _ => '/notifications',
       };
 

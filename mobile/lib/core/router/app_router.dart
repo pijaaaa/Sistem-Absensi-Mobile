@@ -189,6 +189,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const NotificationScreen(),
       ),
       GoRoute(
+        path: '/account',
+        builder: (context, state) => const ProfileScreen(accountView: true),
+      ),
+      GoRoute(
         path: '/activity',
         builder: (context, state) => const AllActivityScreen(),
       ),

@@ -39,7 +39,7 @@ class MenuSeeder extends Seeder
         ['attendance_approval', 'Approval', 'approval', 'check-circle'],
         ['team_stats', 'Statistik Tim', 'team_stats', 'bar-chart'],
         ['notifications', 'Notifikasi', 'notifications', 'bell'],
-        ['profile', 'Profil', 'profile', 'user'],
+        ['profile', 'Pengaturan', 'profile', 'settings'],
     ];
 
     public function run(): void

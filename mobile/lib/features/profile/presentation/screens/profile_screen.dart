@@ -15,8 +15,12 @@ import 'package:mobile/features/auth/presentation/providers/device_providers.dar
 import 'package:mobile/features/auth/presentation/widgets/logout_confirmation_dialog.dart';
 import 'package:mobile/features/face/presentation/providers/face_providers.dart';
 
+/// Tab "Pengaturan" (default) atau halaman "Profil" bila [accountView] true.
+/// Kartu hijau di tab Pengaturan membuka halaman Profil.
 class ProfileScreen extends ConsumerWidget {
-  const ProfileScreen({super.key});
+  final bool accountView;
+
+  const ProfileScreen({super.key, this.accountView = false});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -25,213 +29,240 @@ class ProfileScreen extends ConsumerWidget {
     final user = authState.user;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Profil')),
+      appBar: AppBar(title: Text(accountView ? 'Profil' : 'Pengaturan')),
       body: FadeSlideIn(
         child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        children: [
-          _buildHeaderBanner(
-            context,
-            user?.name ?? 'Pengguna',
-            user?.email ?? '',
-            _getRoleLabel(user?.role),
-          ),
-          const SizedBox(height: 24),
-          const SectionHeader(title: 'Informasi Akun'),
-          const SizedBox(height: 10),
-          _buildDetailCard(context, [
-            _buildDetailItem(
-              context,
-              Icons.person_outline,
-              'Nama',
-              user?.name ?? '-',
-            ),
-            _buildDetailItem(
-              context,
-              Icons.work_outline,
-              'Role',
-              _getRoleLabel(user?.role),
-            ),
-            _buildDetailItem(
-              context,
-              Icons.badge_outlined,
-              'Email',
-              user?.email ?? '-',
-            ),
-            if (user?.employee != null)
-              _buildDetailItem(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          children: [
+            if (accountView)
+              _buildHeaderBanner(
                 context,
-                Icons.numbers,
-                'NIP',
-                user!.employee!.nip,
+                user?.name ?? 'Pengguna',
+                user?.email ?? '',
+                _getRoleLabel(user?.role),
+              )
+            else
+              Pressable(
+                onTap: () => context.push('/account'),
+                child: Semantics(
+                  button: true,
+                  label: 'Lihat profil',
+                  child: GestureDetector(
+                    onTap: () {
+                      tapHaptic();
+                      context.push('/account');
+                    },
+                    child: _buildHeaderBanner(
+                      context,
+                      user?.name ?? 'Pengguna',
+                      user?.email ?? '',
+                      _getRoleLabel(user?.role),
+                      tappable: true,
+                    ),
+                  ),
+                ),
               ),
-            if (user?.employee?.departmentName != null)
-              _buildDetailItem(
-                context,
-                Icons.apartment_outlined,
-                'Departemen',
-                user!.employee!.departmentName!,
-              ),
-            if (user?.employee?.workLocation?.name != null)
-              _buildDetailItem(
-                context,
-                Icons.place_outlined,
-                'Lokasi Kerja',
-                user!.employee!.workLocation!.name!,
-              ),
-          ]),
-          const SizedBox(height: 24),
-          const SectionHeader(title: 'Status Perangkat'),
-          const SizedBox(height: 10),
-          _buildDeviceStatusCard(context, ref),
-          const SizedBox(height: 24),
-          const SectionHeader(title: 'Pengaturan'),
-          const SizedBox(height: 10),
-          Card(
-            margin: EdgeInsets.zero,
-            child: Column(
-              children: [
-                _buildSettingItem(
+            const SizedBox(height: 24),
+            if (accountView) ...[
+              const SectionHeader(title: 'Informasi Akun'),
+              const SizedBox(height: 10),
+              _buildDetailCard(context, [
+                _buildDetailItem(
                   context,
-                  Icons.palette_outlined,
-                  'Tema Aplikasi',
-                  _buildThemeSelector(context, ref),
+                  Icons.person_outline,
+                  'Nama',
+                  user?.name ?? '-',
                 ),
-                const Divider(height: 1),
-                const _BiometricLockTile(),
+                _buildDetailItem(
+                  context,
+                  Icons.work_outline,
+                  'Role',
+                  _getRoleLabel(user?.role),
+                ),
+                _buildDetailItem(
+                  context,
+                  Icons.badge_outlined,
+                  'Email',
+                  user?.email ?? '-',
+                ),
+                if (user?.employee != null)
+                  _buildDetailItem(
+                    context,
+                    Icons.numbers,
+                    'NIP',
+                    user!.employee!.nip,
+                  ),
+                if (user?.employee?.departmentName != null)
+                  _buildDetailItem(
+                    context,
+                    Icons.apartment_outlined,
+                    'Departemen',
+                    user!.employee!.departmentName!,
+                  ),
+                if (user?.employee?.workLocation?.name != null)
+                  _buildDetailItem(
+                    context,
+                    Icons.place_outlined,
+                    'Lokasi Kerja',
+                    user!.employee!.workLocation!.name!,
+                  ),
+              ]),
+              const SizedBox(height: 24),
+              const SectionHeader(title: 'Status Perangkat'),
+              const SizedBox(height: 10),
+              _buildDeviceStatusCard(context, ref),
+            ] else ...[
+              Card(
+                margin: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    _buildSettingItem(
+                      context,
+                      Icons.palette_outlined,
+                      'Tema Aplikasi',
+                      _buildThemeSelector(context, ref),
+                    ),
+                    const Divider(height: 1),
+                    const _BiometricLockTile(),
 
-                const Divider(height: 1),
-                ListTile(
-                  leading: Icon(
-                    Icons.notifications_outlined,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                  title: const Text('Notifikasi'),
-                  subtitle: const Text('Atur pengingat yang ingin diterima'),
-                  trailing: const Icon(Icons.chevron_right, size: 20),
-                  onTap: () => context.push('/notification-preferences'),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: Icon(
-                    Icons.face_retouching_natural,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                  title: const Text('Daftar Wajah'),
-                  subtitle: const Text('Registrasi wajah untuk absensi'),
-                  trailing: const Icon(Icons.chevron_right, size: 20),
-                  onTap: () => context.push('/enrollment'),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: Icon(
-                    Icons.face_unlock_outlined,
-                    color: theme.colorScheme.error,
-                  ),
-                  title: Text(
-                    'Hapus Data Wajah',
-                    style: TextStyle(color: theme.colorScheme.error),
-                  ),
-                  subtitle: const Text(
-                    'Reset atau hapus template wajah terdaftar',
-                  ),
-                  onTap: () async {
-                    final confirm = await showDialog<bool>(
-                      context: context,
-                      builder: (context) => AlertDialog(
-                        title: const Text('Hapus Data Wajah'),
-                        content: const Text(
-                          'Apakah Anda yakin ingin menghapus data wajah terdaftar? Anda perlu melakukan registrasi ulang.',
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(context, false),
-                            child: const Text('Batal'),
-                          ),
-                          FilledButton(
-                            onPressed: () => Navigator.pop(context, true),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: theme.colorScheme.error,
-                            ),
-                            child: const Text('Hapus'),
-                          ),
-                        ],
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: Icon(
+                        Icons.notifications_outlined,
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
-                    );
-
-                    if (confirm == true && context.mounted) {
-                      try {
-                        showDialog(
+                      title: const Text('Notifikasi'),
+                      subtitle: const Text(
+                        'Atur pengingat yang ingin diterima',
+                      ),
+                      trailing: const Icon(Icons.chevron_right, size: 20),
+                      onTap: () => context.push('/notification-preferences'),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: Icon(
+                        Icons.face_retouching_natural,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      title: const Text('Daftar Wajah'),
+                      subtitle: const Text('Registrasi wajah untuk absensi'),
+                      trailing: const Icon(Icons.chevron_right, size: 20),
+                      onTap: () => context.push('/enrollment'),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: Icon(
+                        Icons.face_unlock_outlined,
+                        color: theme.colorScheme.error,
+                      ),
+                      title: Text(
+                        'Hapus Data Wajah',
+                        style: TextStyle(color: theme.colorScheme.error),
+                      ),
+                      subtitle: const Text(
+                        'Reset atau hapus template wajah terdaftar',
+                      ),
+                      onTap: () async {
+                        final confirm = await showDialog<bool>(
                           context: context,
-                          barrierDismissible: false,
-                          builder: (context) =>
-                              const Center(child: CircularProgressIndicator()),
+                          builder: (context) => AlertDialog(
+                            title: const Text('Hapus Data Wajah'),
+                            content: const Text(
+                              'Apakah Anda yakin ingin menghapus data wajah terdaftar? Anda perlu melakukan registrasi ulang.',
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(context, false),
+                                child: const Text('Batal'),
+                              ),
+                              FilledButton(
+                                onPressed: () => Navigator.pop(context, true),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: theme.colorScheme.error,
+                                ),
+                                child: const Text('Hapus'),
+                              ),
+                            ],
+                          ),
                         );
-                        final dataSource = ref.read(faceDataSourceProvider);
-                        await dataSource.deleteFace();
-                        if (context.mounted) {
-                          Navigator.pop(context);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Data wajah berhasil dihapus'),
-                            ),
-                          );
+
+                        if (confirm == true && context.mounted) {
+                          try {
+                            showDialog(
+                              context: context,
+                              barrierDismissible: false,
+                              builder: (context) => const Center(
+                                child: CircularProgressIndicator(),
+                              ),
+                            );
+                            final dataSource = ref.read(faceDataSourceProvider);
+                            await dataSource.deleteFace();
+                            if (context.mounted) {
+                              Navigator.pop(context);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Data wajah berhasil dihapus'),
+                                ),
+                              );
+                            }
+                          } catch (e) {
+                            if (context.mounted) {
+                              Navigator.pop(context);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Gagal menghapus data wajah: $e',
+                                  ),
+                                ),
+                              );
+                            }
+                          }
                         }
-                      } catch (e) {
-                        if (context.mounted) {
-                          Navigator.pop(context);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Gagal menghapus data wajah: $e'),
-                            ),
-                          );
-                        }
-                      }
-                    }
+                      },
+                    ),
+                    const Divider(height: 1),
+                    _buildSettingItem(
+                      context,
+                      Icons.info_outline,
+                      'Versi Aplikasi',
+                      Text('1.0.0', style: theme.textTheme.bodySmall),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 28),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () async {
+                    await handleLogoutWithOfflineCheck(context, ref, () {
+                      ref.read(appStateProvider.notifier).logout();
+                    });
                   },
-                ),
-                const Divider(height: 1),
-                _buildSettingItem(
-                  context,
-                  Icons.info_outline,
-                  'Versi Aplikasi',
-                  Text('1.0.0', style: theme.textTheme.bodySmall),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 28),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: () async {
-                await handleLogoutWithOfflineCheck(context, ref, () {
-                  ref.read(appStateProvider.notifier).logout();
-                });
-              },
-              icon: const Icon(Icons.logout),
-              label: const Text('Keluar'),
-              style: FilledButton.styleFrom(
-                backgroundColor: theme.colorScheme.error,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  icon: const Icon(Icons.logout),
+                  label: const Text('Keluar'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: theme.colorScheme.error,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Center(
-            child: Text(
-              'v1.0.0',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+              const SizedBox(height: 16),
+              Center(
+                child: Text(
+                  'v1.0.0',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ),
-            ),
-          ),
-        ],
-      ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -240,8 +271,9 @@ class ProfileScreen extends ConsumerWidget {
     BuildContext context,
     String name,
     String email,
-    String role,
-  ) {
+    String role, {
+    bool tappable = false,
+  }) {
     final theme = Theme.of(context);
     return Container(
       padding: const EdgeInsets.all(20),
@@ -327,6 +359,8 @@ class ProfileScreen extends ConsumerWidget {
               ],
             ),
           ),
+          if (tappable)
+            const Icon(Icons.chevron_right_rounded, color: Colors.white70),
         ],
       ),
     );
@@ -522,9 +556,7 @@ class ProfileScreen extends ConsumerWidget {
                     ),
                     _buildDetailItem(
                       context,
-                      deviceStatus.isActive
-                          ? Icons.check_circle
-                          : Icons.cancel,
+                      deviceStatus.isActive ? Icons.check_circle : Icons.cancel,
                       'Status',
                       deviceStatus.isActive ? 'Aktif' : 'Nonaktif',
                       iconColor: deviceStatus.isActive
@@ -565,28 +597,39 @@ class _BiometricLockTile extends ConsumerStatefulWidget {
 
 class _BiometricLockTileState extends ConsumerState<_BiometricLockTile> {
   late bool _enabled =
-      ref.read(sharedPreferencesProvider).getBool(StorageKeys.biometricLock) ?? false;
+      ref.read(sharedPreferencesProvider).getBool(StorageKeys.biometricLock) ??
+      false;
 
   Future<void> _toggle(bool value) async {
     final messenger = ScaffoldMessenger.of(context);
     if (value) {
       if (!await BiometricService.isAvailable()) {
         messenger.showSnackBar(
-          const SnackBar(content: Text('Aktifkan dulu kunci layar atau sidik jari di pengaturan HP')),
+          const SnackBar(
+            content: Text(
+              'Aktifkan dulu kunci layar atau sidik jari di pengaturan HP',
+            ),
+          ),
         );
         return;
       }
-      final ok = await BiometricService.authenticate('Verifikasi untuk mengaktifkan kunci sidik jari');
+      final ok = await BiometricService.authenticate(
+        'Verifikasi untuk mengaktifkan kunci sidik jari',
+      );
       if (!ok) return;
     }
-    await ref.read(sharedPreferencesProvider).setBool(StorageKeys.biometricLock, value);
+    await ref
+        .read(sharedPreferencesProvider)
+        .setBool(StorageKeys.biometricLock, value);
     if (!mounted) return;
     setState(() => _enabled = value);
     messenger.showSnackBar(
       SnackBar(
-        content: Text(value
-            ? 'Kunci sidik jari aktif saat aplikasi dibuka'
-            : 'Kunci sidik jari dinonaktifkan'),
+        content: Text(
+          value
+              ? 'Kunci sidik jari aktif saat aplikasi dibuka'
+              : 'Kunci sidik jari dinonaktifkan',
+        ),
       ),
     );
   }
