@@ -77,10 +77,7 @@ void callbackDispatcher() {
 /// Initialize workmanager for background sync
 class WorkManagerService {
   static Future<void> initialize() async {
-    await Workmanager().initialize(
-      callbackDispatcher,
-      isInDebugMode: false,
-    );
+    await Workmanager().initialize(callbackDispatcher);
   }
 
   /// Register periodic sync task (runs every 15 minutes when conditions met)

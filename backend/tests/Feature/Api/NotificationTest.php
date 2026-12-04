@@ -89,6 +89,10 @@ class NotificationTest extends TestCase
         $this->actingAs($user, 'sanctum')->postJson("/api/notifications/{$notification->id}/read")->assertOk();
         $this->assertNotNull($notification->fresh()->read_at);
 
+        $user->appNotifications()->create(['title' => 'Baru', 'body' => 'Belum dibaca']);
+        $this->actingAs($user, 'sanctum')->getJson('/api/notifications?per_page=1')
+            ->assertJsonPath('meta.unread_count', 1);
+
         $this->actingAs($user, 'sanctum')->postJson('/api/notifications/read-all')->assertOk();
     }
 

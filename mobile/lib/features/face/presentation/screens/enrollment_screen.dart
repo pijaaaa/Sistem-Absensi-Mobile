@@ -36,7 +36,7 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
     try {
       final dataSource = ref.read(faceDataSourceProvider);
       final template = await dataSource.downloadTemplate();
-      if (template != null) {
+      if (template != null && mounted) {
         setState(() {
           _hasTemplateDownloaded = true;
         });

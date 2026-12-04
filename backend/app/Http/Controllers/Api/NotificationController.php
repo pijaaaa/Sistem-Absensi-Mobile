@@ -57,7 +57,11 @@ class NotificationController extends Controller
                 'read_at' => $n->read_at?->toIso8601String(),
                 'created_at' => $n->created_at->toIso8601String(),
             ]),
-            'meta' => ['has_more' => $notifications->hasMorePages()],
+            'meta' => [
+                'has_more' => $notifications->hasMorePages(),
+                // Untuk badge: total belum dibaca, bukan hanya di halaman ini.
+                'unread_count' => $request->user()->appNotifications()->whereNull('read_at')->count(),
+            ],
         ]);
     }
 

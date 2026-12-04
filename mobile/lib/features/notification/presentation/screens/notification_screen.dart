@@ -105,7 +105,7 @@ class NotificationScreen extends ConsumerWidget {
 
           return RefreshIndicator(
             onRefresh: () {
-              ref.invalidate(notificationsProvider); // badge
+              ref.invalidate(unreadCountProvider); // badge
               return ref.read(pagedNotificationsProvider.notifier).refresh();
             },
             child: NotificationListener<ScrollNotification>(

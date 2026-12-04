@@ -9,14 +9,13 @@ final notificationDataSourceProvider = Provider<NotificationDataSource>((ref) {
   return NotificationDataSource(dio: dio);
 });
 
-final notificationsProvider = FutureProvider<List<NotificationModel>>((ref) async {
+/// Jumlah notifikasi belum dibaca dari server (badge di Beranda & Lainnya).
+final unreadCountProvider = FutureProvider<int>((ref) async {
   final dataSource = ref.watch(notificationDataSourceProvider);
-  final list = await dataSource.getNotifications();
-  return list.map((json) => NotificationModel.fromJson(json)).toList();
+  return dataSource.getUnreadCount();
 });
 
-/// Daftar halaman Notifikasi, 20 per halaman. [notificationsProvider] tetap
-/// dipakai untuk badge jumlah belum dibaca.
+/// Daftar halaman Notifikasi, 20 per halaman.
 final pagedNotificationsProvider = StateNotifierProvider.autoDispose<
     PagedNotifier<NotificationModel>,
     AsyncValue<PagedList<NotificationModel>>>((ref) {
@@ -31,9 +30,8 @@ final pagedNotificationsProvider = StateNotifierProvider.autoDispose<
 });
 
 final unreadNotificationsCountProvider = Provider<int>((ref) {
-  final notificationsAsync = ref.watch(notificationsProvider);
-  return notificationsAsync.when(
-    data: (items) => items.where((e) => !e.isRead).length,
+  return ref.watch(unreadCountProvider).when(
+    data: (count) => count,
     loading: () => 0,
     error: (_, _) => 0,
   );
@@ -54,7 +52,7 @@ class NotificationActionNotifier extends StateNotifier<AsyncValue<void>> {
       final dataSource = ref.read(notificationDataSourceProvider);
       await dataSource.markAsRead(notificationId);
       state = const AsyncValue.data(null);
-      ref.invalidate(notificationsProvider);
+      ref.invalidate(unreadCountProvider);
     } catch (e, stack) {
       state = AsyncValue.error(e, stack);
     }
@@ -66,7 +64,7 @@ class NotificationActionNotifier extends StateNotifier<AsyncValue<void>> {
       final dataSource = ref.read(notificationDataSourceProvider);
       await dataSource.markAllAsRead();
       state = const AsyncValue.data(null);
-      ref.invalidate(notificationsProvider);
+      ref.invalidate(unreadCountProvider);
     } catch (e, stack) {
       state = AsyncValue.error(e, stack);
     }

@@ -7,24 +7,6 @@ class NotificationDataSource {
 
   NotificationDataSource({required this.dio});
 
-  Future<List<Map<String, dynamic>>> getNotifications() async {
-    try {
-      final response = await dio.get('/notifications');
-      final data = response.data;
-      if (data is Map) {
-        return (data['data'] as List? ?? [])
-            .map((e) => e as Map<String, dynamic>)
-            .toList();
-      }
-      if (data is List) {
-        return data.map((e) => e as Map<String, dynamic>).toList();
-      }
-      return [];
-    } on DioException catch (e) {
-      throw Exception(_formatError(e));
-    }
-  }
-
   Future<PageResult<Map<String, dynamic>>> getNotificationsPage(int page) async {
     try {
       final response = await dio.get(
@@ -32,6 +14,20 @@ class NotificationDataSource {
         queryParameters: {'page': page, 'per_page': 20},
       );
       return parsePage(response.data);
+    } on DioException catch (e) {
+      throw Exception(_formatError(e));
+    }
+  }
+
+  /// Total notifikasi belum dibaca (meta.unread_count) untuk badge.
+  Future<int> getUnreadCount() async {
+    try {
+      final response = await dio.get(
+        '/notifications',
+        queryParameters: {'per_page': 1},
+      );
+      final meta = response.data is Map ? response.data['meta'] : null;
+      return meta is Map ? (meta['unread_count'] as num? ?? 0).toInt() : 0;
     } on DioException catch (e) {
       throw Exception(_formatError(e));
     }
