@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile/core/widgets/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile/core/theme/app_colors.dart';
 import 'package:mobile/core/theme/app_theme.dart';
@@ -11,10 +12,12 @@ class TeamAttendanceMonitoringScreen extends ConsumerStatefulWidget {
   const TeamAttendanceMonitoringScreen({super.key});
 
   @override
-  ConsumerState<TeamAttendanceMonitoringScreen> createState() => _TeamAttendanceMonitoringScreenState();
+  ConsumerState<TeamAttendanceMonitoringScreen> createState() =>
+      _TeamAttendanceMonitoringScreenState();
 }
 
-class _TeamAttendanceMonitoringScreenState extends ConsumerState<TeamAttendanceMonitoringScreen> {
+class _TeamAttendanceMonitoringScreenState
+    extends ConsumerState<TeamAttendanceMonitoringScreen> {
   final TextEditingController _searchController = TextEditingController();
 
   @override
@@ -100,7 +103,10 @@ class _TeamAttendanceMonitoringScreenState extends ConsumerState<TeamAttendanceM
                   onTap: () => _selectDate(context),
                   borderRadius: BorderRadius.circular(14),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
                     decoration: BoxDecoration(
                       color: theme.colorScheme.surface,
                       borderRadius: BorderRadius.circular(14),
@@ -110,7 +116,11 @@ class _TeamAttendanceMonitoringScreenState extends ConsumerState<TeamAttendanceM
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.calendar_today, size: 18, color: AppColors.primary),
+                        Icon(
+                          Icons.calendar_today,
+                          size: 18,
+                          color: AppColors.primary,
+                        ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
@@ -120,7 +130,10 @@ class _TeamAttendanceMonitoringScreenState extends ConsumerState<TeamAttendanceM
                             ),
                           ),
                         ),
-                        Icon(Icons.arrow_drop_down, color: theme.colorScheme.onSurfaceVariant),
+                        Icon(
+                          Icons.arrow_drop_down,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ],
                     ),
                   ),
@@ -195,10 +208,14 @@ class _TeamAttendanceMonitoringScreenState extends ConsumerState<TeamAttendanceM
                   child: ListView.separated(
                     padding: const EdgeInsets.all(AppTheme.spacingMD),
                     itemCount: data.employees.length,
-                    separatorBuilder: (context, index) => const SizedBox(height: AppTheme.spacingMD),
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(height: AppTheme.spacingMD),
                     itemBuilder: (context, index) {
                       final employee = data.employees[index];
-                      return EmployeeAttendanceCard(employee: employee);
+                      return StaggerItem(
+                        index: index,
+                        child: EmployeeAttendanceCard(employee: employee),
+                      );
                     },
                   ),
                 );
@@ -206,7 +223,8 @@ class _TeamAttendanceMonitoringScreenState extends ConsumerState<TeamAttendanceM
               loading: () => ListView.separated(
                 padding: const EdgeInsets.all(AppTheme.spacingMD),
                 itemCount: 5,
-                separatorBuilder: (context, index) => const SizedBox(height: AppTheme.spacingMD),
+                separatorBuilder: (context, index) =>
+                    const SizedBox(height: AppTheme.spacingMD),
                 itemBuilder: (context, index) => SkeletonLoader(
                   height: 200,
                   borderRadius: BorderRadius.circular(20),

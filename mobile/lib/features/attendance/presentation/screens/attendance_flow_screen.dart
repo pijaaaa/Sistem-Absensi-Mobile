@@ -1,5 +1,6 @@
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:mobile/core/widgets/motion.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile/core/theme/app_colors.dart';
@@ -18,13 +19,11 @@ import 'package:mobile/features/auth/presentation/providers/device_providers.dar
 class AttendanceFlowScreen extends ConsumerStatefulWidget {
   final bool isCheckIn;
 
-  const AttendanceFlowScreen({
-    super.key,
-    required this.isCheckIn,
-  });
+  const AttendanceFlowScreen({super.key, required this.isCheckIn});
 
   @override
-  ConsumerState<AttendanceFlowScreen> createState() => _AttendanceFlowScreenState();
+  ConsumerState<AttendanceFlowScreen> createState() =>
+      _AttendanceFlowScreenState();
 }
 
 class _AttendanceFlowScreenState extends ConsumerState<AttendanceFlowScreen> {
@@ -70,7 +69,10 @@ class _AttendanceFlowScreenState extends ConsumerState<AttendanceFlowScreen> {
           workLocation?.mode == 'polygon' ||
           targetLat == null ||
           targetLng == null) {
-        final position = await ref.read(attendanceFlowServiceProvider).locationService.getCurrentPosition();
+        final position = await ref
+            .read(attendanceFlowServiceProvider)
+            .locationService
+            .getCurrentPosition();
         setState(() {
           _locationResult = LocationCheckResult(
             isValid: true,
@@ -112,7 +114,9 @@ class _AttendanceFlowScreenState extends ConsumerState<AttendanceFlowScreen> {
     if (_locationResult?.isMockLocation == true) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Mock location (Fake GPS) terdeteksi! Mohon matikan aplikasi pemalsu lokasi.'),
+          content: Text(
+            'Mock location (Fake GPS) terdeteksi! Mohon matikan aplikasi pemalsu lokasi.',
+          ),
           backgroundColor: AppColors.error,
         ),
       );
@@ -122,7 +126,9 @@ class _AttendanceFlowScreenState extends ConsumerState<AttendanceFlowScreen> {
     if (_locationResult?.isValid != true) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(_locationResult?.errorMessage ?? 'Anda berada di luar area absen'),
+          content: Text(
+            _locationResult?.errorMessage ?? 'Anda berada di luar area absen',
+          ),
           backgroundColor: AppColors.error,
         ),
       );
@@ -138,17 +144,17 @@ class _AttendanceFlowScreenState extends ConsumerState<AttendanceFlowScreen> {
     final result = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
-         builder: (context) => CameraFaceScreen(
-           requireLiveness: true,
-           isEnrollment: false,
-           onFaceCaptured: (bytes) {
-             setState(() {
-               _capturedImageBytes = bytes;
-               // W3 liveness passed via camera challenges & quality gate
-               _faceScore = 1.0;
-             });
-           },
-         ),
+        builder: (context) => CameraFaceScreen(
+          requireLiveness: true,
+          isEnrollment: false,
+          onFaceCaptured: (bytes) {
+            setState(() {
+              _capturedImageBytes = bytes;
+              // W3 liveness passed via camera challenges & quality gate
+              _faceScore = 1.0;
+            });
+          },
+        ),
       ),
     );
 
@@ -185,9 +191,18 @@ class _AttendanceFlowScreenState extends ConsumerState<AttendanceFlowScreen> {
 
         if (mounted) {
           final responseData = result.data;
-          final decision = responseData?['decision'] ?? responseData?['status'] ?? (result.success ? 'pass' : 'reject');
-          final message = responseData?['message'] ?? responseData?['error'] ?? result.errorMessage;
+          final decision =
+              responseData?['decision'] ??
+              responseData?['status'] ??
+              (result.success ? 'pass' : 'reject');
+          final message =
+              responseData?['message'] ??
+              responseData?['error'] ??
+              result.errorMessage;
 
+          _resultHaptic(
+            decision == 'pass' || decision == 'synced' || decision == 'created',
+          );
           setState(() {
             _decisionStatus = decision;
             _serverMessage = message;
@@ -218,6 +233,7 @@ class _AttendanceFlowScreenState extends ConsumerState<AttendanceFlowScreen> {
         ref.invalidate(monthlySummaryProvider);
 
         if (mounted) {
+          _resultHaptic(true);
           setState(() {
             _decisionStatus = 'pass';
             _attendanceResult = AttendanceResult(
@@ -235,6 +251,7 @@ class _AttendanceFlowScreenState extends ConsumerState<AttendanceFlowScreen> {
       }
     } catch (e) {
       if (mounted) {
+        _resultHaptic(false);
         setState(() {
           _decisionStatus = 'reject';
           _serverMessage = e.toString().replaceAll('Exception: ', '');
@@ -248,23 +265,31 @@ class _AttendanceFlowScreenState extends ConsumerState<AttendanceFlowScreen> {
     }
   }
 
+  /// Getaran saat hasil keluar: ringan untuk berhasil, tegas untuk ditolak.
+  void _resultHaptic(bool ok) =>
+      ok ? HapticFeedback.mediumImpact() : HapticFeedback.heavyImpact();
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Column(
-        children: [
-          _buildFlowHeader(),
-          Expanded(
-            child: IndexedStack(
-              index: _currentStep,
-              children: [
-                _buildLocationStep(),
-                _buildFaceStep(),
-                _buildResultStep(),
-              ],
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // Header hijau di bawah status bar: ikon status bar harus terang.
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        body: Column(
+          children: [
+            _buildFlowHeader(),
+            Expanded(
+              child: IndexedStack(
+                index: _currentStep,
+                children: [
+                  _buildLocationStep(),
+                  _buildFaceStep(),
+                  _buildResultStep(),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -312,7 +337,7 @@ class _AttendanceFlowScreenState extends ConsumerState<AttendanceFlowScreen> {
                           widget.isCheckIn ? 'Absen Masuk' : 'Absen Pulang',
                           style: theme.textTheme.titleLarge?.copyWith(
                             color: Colors.white,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                         Text(
@@ -327,14 +352,17 @@ class _AttendanceFlowScreenState extends ConsumerState<AttendanceFlowScreen> {
                 ],
               ),
               const SizedBox(height: AppTheme.spacingMD),
-              Row(
-                children: [
-                  _buildStepIndicator(0, labels[0]),
-                  _buildStepLine(0),
-                  _buildStepIndicator(1, labels[1]),
-                  _buildStepLine(1),
-                  _buildStepIndicator(2, labels[2]),
-                ],
+              Padding(
+                padding: const EdgeInsets.only(left: AppTheme.spacingMD),
+                child: Row(
+                  children: [
+                    _buildStepIndicator(0, labels[0]),
+                    _buildStepLine(0),
+                    _buildStepIndicator(1, labels[1]),
+                    _buildStepLine(1),
+                    _buildStepIndicator(2, labels[2]),
+                  ],
+                ),
               ),
             ],
           ),
@@ -349,24 +377,47 @@ class _AttendanceFlowScreenState extends ConsumerState<AttendanceFlowScreen> {
 
     return Column(
       children: [
-        Container(
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
           width: 34,
           height: 34,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: isActive ? Colors.white : Colors.white.withValues(alpha: 0.2),
+            color: isActive
+                ? Colors.white
+                : Colors.white.withValues(alpha: 0.2),
+            boxShadow: _currentStep == step
+                ? [
+                    BoxShadow(
+                      color: AppColors.accent.withValues(alpha: 0.55),
+                      spreadRadius: 3,
+                    ),
+                  ]
+                : const [],
           ),
           child: Center(
-            child: isDone
-                ? const Icon(Icons.check, color: AppColors.primary, size: 18)
-                : Text(
-                    '${step + 1}',
-                    style: TextStyle(
-                      color: isActive ? AppColors.primary : Colors.white70,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 250),
+              transitionBuilder: (child, anim) =>
+                  ScaleTransition(scale: anim, child: child),
+              child: isDone
+                  ? const Icon(
+                      Icons.check_rounded,
+                      key: ValueKey('done'),
+                      color: AppColors.primary,
+                      size: 18,
+                    )
+                  : Text(
+                      '${step + 1}',
+                      key: ValueKey('n$step$isActive'),
+                      style: TextStyle(
+                        color: isActive ? AppColors.primary : Colors.white70,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
                     ),
-                  ),
+            ),
           ),
         ),
         const SizedBox(height: 6),
@@ -388,7 +439,15 @@ class _AttendanceFlowScreenState extends ConsumerState<AttendanceFlowScreen> {
       child: Container(
         height: 2,
         margin: const EdgeInsets.only(bottom: 24, left: 6, right: 6),
-        color: isActive ? Colors.white : Colors.white.withValues(alpha: 0.25),
+        color: Colors.white.withValues(alpha: 0.25),
+        alignment: Alignment.centerLeft,
+        // Garis terisi dari kiri saat langkah sebelumnya selesai.
+        child: AnimatedFractionallySizedBox(
+          duration: const Duration(milliseconds: 400),
+          curve: Curves.easeOutCubic,
+          widthFactor: isActive ? 1 : 0,
+          child: Container(color: Colors.white),
+        ),
       ),
     );
   }
@@ -447,29 +506,29 @@ class _AttendanceFlowScreenState extends ConsumerState<AttendanceFlowScreen> {
                                 isMockLocation
                                     ? Icons.warning_amber_rounded
                                     : isValid
-                                        ? Icons.check_circle
-                                        : Icons.location_off,
+                                    ? Icons.check_circle
+                                    : Icons.location_off,
                                 size: 18,
                                 color: isMockLocation
                                     ? AppColors.pending
                                     : isValid
-                                        ? AppColors.success
-                                        : AppColors.error,
+                                    ? AppColors.success
+                                    : AppColors.error,
                               ),
                               const SizedBox(width: 6),
                               Text(
                                 isMockLocation
                                     ? 'Mock Location'
                                     : isValid
-                                        ? 'Lokasi valid'
-                                        : 'Di luar radius',
+                                    ? 'Lokasi valid'
+                                    : 'Di luar radius',
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   fontWeight: FontWeight.w600,
                                   color: isMockLocation
                                       ? AppColors.pending
                                       : isValid
-                                          ? AppColors.success
-                                          : AppColors.error,
+                                      ? AppColors.success
+                                      : AppColors.error,
                                 ),
                               ),
                             ],
@@ -497,7 +556,7 @@ class _AttendanceFlowScreenState extends ConsumerState<AttendanceFlowScreen> {
                               TextSpan(
                                 text: '${distance.toStringAsFixed(0)} m',
                                 style: theme.textTheme.displayMedium?.copyWith(
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w600,
                                   color: theme.colorScheme.onSurface,
                                 ),
                               ),
@@ -606,7 +665,7 @@ class _AttendanceFlowScreenState extends ConsumerState<AttendanceFlowScreen> {
                 Text(
                   'Verifikasi Wajah',
                   style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -657,9 +716,13 @@ class _AttendanceFlowScreenState extends ConsumerState<AttendanceFlowScreen> {
     }
 
     final bool isOffline = _attendanceResult?.data?['is_offline'] == true;
-    final String decision = isOffline ? 'pass' : (_decisionStatus ?? (_attendanceResult?.success == true ? 'pass' : 'reject'));
+    final String decision = isOffline
+        ? 'pass'
+        : (_decisionStatus ??
+              (_attendanceResult?.success == true ? 'pass' : 'reject'));
 
-    final bool isPass = decision == 'pass' || decision == 'synced' || decision == 'created';
+    final bool isPass =
+        decision == 'pass' || decision == 'synced' || decision == 'created';
     final bool isRetryOrReview = decision == 'retry' || decision == 'review';
     final bool isReject = decision == 'reject';
 
@@ -690,20 +753,29 @@ class _AttendanceFlowScreenState extends ConsumerState<AttendanceFlowScreen> {
           AppCard(
             child: Column(
               children: [
-                Container(
-                  width: 88,
-                  height: 88,
-                  decoration: BoxDecoration(
-                    color: iconColor.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
+                PopIn(
+                  // Kunci per hasil: IndexedStack sudah membangun langkah ini sejak awal.
+                  key: ValueKey(identityHashCode(_attendanceResult)),
+                  delay: const Duration(milliseconds: 120),
+                  child: Container(
+                    width: 96,
+                    height: 96,
+                    decoration: BoxDecoration(
+                      color: iconColor.withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: iconColor.withValues(alpha: 0.25),
+                        width: 6,
+                      ),
+                    ),
+                    child: Icon(iconData, size: 48, color: iconColor),
                   ),
-                  child: Icon(iconData, size: 44, color: iconColor),
                 ),
                 const SizedBox(height: AppTheme.spacingMD),
                 Text(
                   titleText,
                   style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: iconColor,
                   ),
                   textAlign: TextAlign.center,
@@ -711,8 +783,11 @@ class _AttendanceFlowScreenState extends ConsumerState<AttendanceFlowScreen> {
                 const SizedBox(height: 8),
                 if (isRetryOrReview) ...[
                   Text(
-                    _serverMessage ?? 'Kualitas wajah kurang atau ragu-ragu. Sisa percobaan: ${3 - _retryAttempts}',
-                    style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.pending),
+                    _serverMessage ??
+                        'Kualitas wajah kurang atau ragu-ragu. Sisa percobaan: ${3 - _retryAttempts}',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: AppColors.pending,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 6),
@@ -723,12 +798,16 @@ class _AttendanceFlowScreenState extends ConsumerState<AttendanceFlowScreen> {
                 ] else if (isReject) ...[
                   Text(
                     _serverMessage ?? 'Wajah tidak cocok atau verifikasi liveness gagal. Akses absen dikunci sementara.',
-                    style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.error),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: AppColors.error,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                 ] else ...[
                   Text(
-                    _serverMessage ?? _attendanceResult?.data?['message'] ?? 'Absensi ${widget.isCheckIn ? "masuk" : "pulang"} berhasil dicatat',
+                    _serverMessage ??
+                        _attendanceResult?.data?['message'] ??
+                        'Absensi ${widget.isCheckIn ? "masuk" : "pulang"} berhasil dicatat',
                     style: theme.textTheme.bodyMedium,
                     textAlign: TextAlign.center,
                   ),
@@ -739,11 +818,17 @@ class _AttendanceFlowScreenState extends ConsumerState<AttendanceFlowScreen> {
                       decoration: BoxDecoration(
                         color: AppColors.pending.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(AppTheme.radiusSM),
-                        border: Border.all(color: AppColors.pending.withValues(alpha: 0.4)),
+                        border: Border.all(
+                          color: AppColors.pending.withValues(alpha: 0.4),
+                        ),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.info_outline, color: AppColors.pending, size: 20),
+                          const Icon(
+                            Icons.info_outline,
+                            color: AppColors.pending,
+                            size: 20,
+                          ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -822,7 +907,7 @@ class _AttendanceFlowScreenState extends ConsumerState<AttendanceFlowScreen> {
         Text(
           value,
           style: theme.textTheme.bodyMedium?.copyWith(
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ],
@@ -838,18 +923,23 @@ class _LocationIllustration extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = valid ? AppColors.primary : AppColors.error;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final color = valid
+        ? (isDark ? AppColors.primaryMuted : AppColors.primary)
+        : AppColors.error;
+    // Mode gelap: permukaan hijau gelap, bukan kotak terang yang menempel.
+    final surface = isDark
+        ? [AppColors.darkSurfaceHigh, AppColors.darkSurface]
+        : [AppColors.primarySoft, AppColors.primarySoft.withValues(alpha: 0.5)];
 
     return Container(
+      width: double.infinity,
       height: 168,
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            AppColors.primarySoft,
-            AppColors.primarySoft.withValues(alpha: 0.5),
-          ],
+          colors: surface,
         ),
         borderRadius: const BorderRadius.only(
           topLeft: Radius.circular(AppTheme.radiusLG),
@@ -889,27 +979,12 @@ class _LocationIllustration extends StatelessWidget {
               color: AppColors.primary,
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.3),
+                  color: Colors.black.withValues(alpha: 0.12),
                   blurRadius: 12,
                 ),
               ],
             ),
-            child: const Icon(
-              Icons.location_on,
-              color: Colors.white,
-              size: 22,
-            ),
-          ),
-          Positioned(
-            top: 20,
-            right: 24,
-            child: Text(
-              'Radius $radius m',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.primary.withValues(alpha: 0.7),
-                    fontWeight: FontWeight.w600,
-                  ),
-            ),
+            child: const Icon(Icons.location_on, color: Colors.white, size: 22),
           ),
         ],
       ),
@@ -939,7 +1014,7 @@ class _InfoBlock extends StatelessWidget {
         Text(
           value,
           style: theme.textTheme.bodyMedium?.copyWith(
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ],
@@ -965,18 +1040,11 @@ class _ChecklistItem extends StatelessWidget {
               color: AppColors.success.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
-              Icons.check,
-              size: 14,
-              color: AppColors.success,
-            ),
+            child: const Icon(Icons.check, size: 14, color: AppColors.success),
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              text,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
+            child: Text(text, style: Theme.of(context).textTheme.bodyMedium),
           ),
         ],
       ),

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:mobile/core/services/device_service.dart';
+import 'package:mobile/core/widgets/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile/core/providers/app_state_provider.dart';
@@ -20,23 +22,60 @@ class ProfileScreen extends ConsumerWidget {
     final user = authState.user;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Profil'),
-      ),
-      body: ListView(
+      appBar: AppBar(title: const Text('Profil')),
+      body: FadeSlideIn(
+        child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          _buildHeaderBanner(context, user?.name ?? 'Pengguna',
-              user?.email ?? '', _getRoleLabel(user?.role)),
+          _buildHeaderBanner(
+            context,
+            user?.name ?? 'Pengguna',
+            user?.email ?? '',
+            _getRoleLabel(user?.role),
+          ),
           const SizedBox(height: 24),
           const SectionHeader(title: 'Informasi Akun'),
           const SizedBox(height: 10),
           _buildDetailCard(context, [
-            _buildDetailItem(context, Icons.person_outline, 'Nama', user?.name ?? '-'),
-            _buildDetailItem(context, Icons.work_outline, 'Role', _getRoleLabel(user?.role)),
-            _buildDetailItem(context, Icons.badge_outlined, 'Email', user?.email ?? '-'),
+            _buildDetailItem(
+              context,
+              Icons.person_outline,
+              'Nama',
+              user?.name ?? '-',
+            ),
+            _buildDetailItem(
+              context,
+              Icons.work_outline,
+              'Role',
+              _getRoleLabel(user?.role),
+            ),
+            _buildDetailItem(
+              context,
+              Icons.badge_outlined,
+              'Email',
+              user?.email ?? '-',
+            ),
             if (user?.employee != null)
-              _buildDetailItem(context, Icons.numbers, 'NIP', user!.employee!.nip),
+              _buildDetailItem(
+                context,
+                Icons.numbers,
+                'NIP',
+                user!.employee!.nip,
+              ),
+            if (user?.employee?.departmentName != null)
+              _buildDetailItem(
+                context,
+                Icons.apartment_outlined,
+                'Departemen',
+                user!.employee!.departmentName!,
+              ),
+            if (user?.employee?.workLocation?.name != null)
+              _buildDetailItem(
+                context,
+                Icons.place_outlined,
+                'Lokasi Kerja',
+                user!.employee!.workLocation!.name!,
+              ),
           ]),
           const SizedBox(height: 24),
           const SectionHeader(title: 'Status Perangkat'),
@@ -64,31 +103,47 @@ class ProfileScreen extends ConsumerWidget {
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: Icon(Icons.notifications_outlined, color: theme.colorScheme.primary),
+                  leading: Icon(
+                    Icons.notifications_outlined,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                   title: const Text('Notifikasi'),
                   subtitle: const Text('Atur pengingat yang ingin diterima'),
-                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                  trailing: const Icon(Icons.chevron_right, size: 20),
                   onTap: () => context.push('/notification-preferences'),
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: Icon(Icons.face_retouching_natural, color: theme.colorScheme.primary),
+                  leading: Icon(
+                    Icons.face_retouching_natural,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                   title: const Text('Daftar Wajah'),
                   subtitle: const Text('Registrasi wajah untuk absensi'),
-                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                  trailing: const Icon(Icons.chevron_right, size: 20),
                   onTap: () => context.push('/enrollment'),
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: Icon(Icons.face_unlock_outlined, color: theme.colorScheme.error),
-                  title: Text('Hapus Data Wajah', style: TextStyle(color: theme.colorScheme.error)),
-                  subtitle: const Text('Reset atau hapus template wajah terdaftar'),
+                  leading: Icon(
+                    Icons.face_unlock_outlined,
+                    color: theme.colorScheme.error,
+                  ),
+                  title: Text(
+                    'Hapus Data Wajah',
+                    style: TextStyle(color: theme.colorScheme.error),
+                  ),
+                  subtitle: const Text(
+                    'Reset atau hapus template wajah terdaftar',
+                  ),
                   onTap: () async {
                     final confirm = await showDialog<bool>(
                       context: context,
                       builder: (context) => AlertDialog(
                         title: const Text('Hapus Data Wajah'),
-                        content: const Text('Apakah Anda yakin ingin menghapus data wajah terdaftar? Anda perlu melakukan registrasi ulang.'),
+                        content: const Text(
+                          'Apakah Anda yakin ingin menghapus data wajah terdaftar? Anda perlu melakukan registrasi ulang.',
+                        ),
                         actions: [
                           TextButton(
                             onPressed: () => Navigator.pop(context, false),
@@ -96,7 +151,9 @@ class ProfileScreen extends ConsumerWidget {
                           ),
                           FilledButton(
                             onPressed: () => Navigator.pop(context, true),
-                            style: FilledButton.styleFrom(backgroundColor: theme.colorScheme.error),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: theme.colorScheme.error,
+                            ),
                             child: const Text('Hapus'),
                           ),
                         ],
@@ -108,21 +165,26 @@ class ProfileScreen extends ConsumerWidget {
                         showDialog(
                           context: context,
                           barrierDismissible: false,
-                          builder: (context) => const Center(child: CircularProgressIndicator()),
+                          builder: (context) =>
+                              const Center(child: CircularProgressIndicator()),
                         );
                         final dataSource = ref.read(faceDataSourceProvider);
                         await dataSource.deleteFace();
                         if (context.mounted) {
                           Navigator.pop(context);
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Data wajah berhasil dihapus')),
+                            const SnackBar(
+                              content: Text('Data wajah berhasil dihapus'),
+                            ),
                           );
                         }
                       } catch (e) {
                         if (context.mounted) {
                           Navigator.pop(context);
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Gagal menghapus data wajah: $e')),
+                            SnackBar(
+                              content: Text('Gagal menghapus data wajah: $e'),
+                            ),
                           );
                         }
                       }
@@ -171,6 +233,7 @@ class ProfileScreen extends ConsumerWidget {
           ),
         ],
       ),
+      ),
     );
   }
 
@@ -192,7 +255,7 @@ class ProfileScreen extends ConsumerWidget {
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.25),
+            color: Colors.black.withValues(alpha: 0.12),
             blurRadius: 22,
             offset: const Offset(0, 10),
           ),
@@ -216,7 +279,7 @@ class ProfileScreen extends ConsumerWidget {
               _getInitials(name),
               style: const TextStyle(
                 fontSize: 22,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: AppColors.primary,
               ),
             ),
@@ -230,7 +293,7 @@ class ProfileScreen extends ConsumerWidget {
                   name,
                   style: theme.textTheme.titleMedium?.copyWith(
                     color: Colors.white,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -246,7 +309,10 @@ class ProfileScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(999),
@@ -294,25 +360,49 @@ class ProfileScreen extends ConsumerWidget {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: children,
+        ),
       ),
     );
   }
 
-  Widget _buildDetailItem(BuildContext context, IconData icon, String label, String value) {
+  Widget _buildDetailItem(
+    BuildContext context,
+    IconData icon,
+    String label,
+    String value, {
+    Color? iconColor,
+  }) {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          Icon(icon, color: theme.colorScheme.primary, size: 20),
+          // Ikon netral (terbaca di tema gelap); warna hanya untuk status.
+          Icon(
+            icon,
+            color: iconColor ?? theme.colorScheme.onSurfaceVariant,
+            size: 20,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                Text(value, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
+                Text(
+                  label,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                Text(
+                  value,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ],
             ),
           ),
@@ -321,10 +411,15 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildSettingItem(BuildContext context, IconData icon, String label, Widget trailing) {
+  Widget _buildSettingItem(
+    BuildContext context,
+    IconData icon,
+    String label,
+    Widget trailing,
+  ) {
     final theme = Theme.of(context);
     return ListTile(
-      leading: Icon(icon, color: theme.colorScheme.primary),
+      leading: Icon(icon, color: theme.colorScheme.onSurfaceVariant),
       title: Text(label),
       trailing: trailing,
     );
@@ -385,17 +480,6 @@ class ProfileScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Icon(Icons.phone_android, color: theme.colorScheme.primary, size: 20),
-                const SizedBox(width: 12),
-                Text(
-                  'Status Device',
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
             deviceStatusAsync.when(
               data: (deviceStatus) {
                 if (deviceStatus == null) {
@@ -410,7 +494,9 @@ class ProfileScreen extends ConsumerWidget {
                       const SizedBox(height: 8),
                       currentDeviceAsync.when(
                         data: (deviceInfo) => Text(
-                          deviceInfo['device_name'] ?? 'Unknown Device',
+                          DeviceService.cleanName(
+                            deviceInfo['device_name'] ?? 'Unknown Device',
+                          ),
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
@@ -423,21 +509,28 @@ class ProfileScreen extends ConsumerWidget {
                 }
 
                 return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildDeviceRow(
+                    _buildDetailItem(
                       context,
-                      icon: deviceStatus.isPrimary ? Icons.phone_android : Icons.phone_iphone,
-                      label: deviceStatus.isPrimary ? 'Device Utama' : 'Device Cadangan',
-                      value: deviceStatus.name,
-                      color: deviceStatus.isPrimary ? AppColors.primary : AppColors.accent,
+                      deviceStatus.isPrimary
+                          ? Icons.phone_android
+                          : Icons.phone_iphone,
+                      deviceStatus.isPrimary
+                          ? 'Device Utama'
+                          : 'Device Cadangan',
+                      DeviceService.cleanName(deviceStatus.name),
                     ),
-                    const SizedBox(height: 12),
-                    _buildDeviceRow(
+                    _buildDetailItem(
                       context,
-                      icon: Icons.check_circle,
-                      label: 'Status',
-                      value: deviceStatus.isActive ? 'Aktif' : 'Nonaktif',
-                      color: deviceStatus.isActive ? AppColors.onTime : AppColors.error,
+                      deviceStatus.isActive
+                          ? Icons.check_circle
+                          : Icons.cancel,
+                      'Status',
+                      deviceStatus.isActive ? 'Aktif' : 'Nonaktif',
+                      iconColor: deviceStatus.isActive
+                          ? AppColors.onTime
+                          : AppColors.error,
                     ),
                   ],
                 );
@@ -450,47 +543,14 @@ class ProfileScreen extends ConsumerWidget {
               ),
               error: (error, _) => Text(
                 'Gagal memuat status device',
-                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
               ),
             ),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildDeviceRow(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required String value,
-    required Color color,
-  }) {
-    final theme = Theme.of(context);
-    return Row(
-      children: [
-        Icon(icon, color: color, size: 18),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              Text(
-                value,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }

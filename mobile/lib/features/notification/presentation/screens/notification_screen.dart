@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile/core/widgets/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile/core/theme/app_colors.dart';
 import 'package:mobile/core/widgets/skeleton_loader.dart';
@@ -89,6 +90,12 @@ class NotificationScreen extends ConsumerWidget {
           final olderItems = items.where((item) =>
               item.createdAt.isBefore(DateTime(yesterday.year, yesterday.month, yesterday.day))).toList();
 
+          var row = 0;
+          Widget item(NotificationModel n) => StaggerItem(
+                index: row++,
+                child: _buildNotificationItem(context, ref, n),
+              );
+
           return RefreshIndicator(
             onRefresh: () async {
               ref.invalidate(notificationsProvider);
@@ -98,15 +105,15 @@ class NotificationScreen extends ConsumerWidget {
               children: [
                 if (todayItems.isNotEmpty) ...[
                   _buildSectionHeader(context, 'Hari Ini'),
-                  ...todayItems.map((item) => _buildNotificationItem(context, ref, item)),
+                  ...todayItems.map(item),
                 ],
                 if (yesterdayItems.isNotEmpty) ...[
                   _buildSectionHeader(context, 'Kemarin'),
-                  ...yesterdayItems.map((item) => _buildNotificationItem(context, ref, item)),
+                  ...yesterdayItems.map(item),
                 ],
                 if (olderItems.isNotEmpty) ...[
                   _buildSectionHeader(context, 'Lainnya'),
-                  ...olderItems.map((item) => _buildNotificationItem(context, ref, item)),
+                  ...olderItems.map(item),
                 ],
               ],
             ),
@@ -146,7 +153,7 @@ class NotificationScreen extends ConsumerWidget {
           Text(
             title,
             style: theme.textTheme.labelMedium?.copyWith(
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               letterSpacing: 0.3,
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -156,6 +163,25 @@ class NotificationScreen extends ConsumerWidget {
     );
   }
 
+  /// Ikon mengikuti jenis notifikasi dari backend (data.type).
+  IconData _iconFor(String? type) => switch (type) {
+        'reminder_checkin' ||
+        'reminder_checkout' ||
+        'reminder_forgot_checkout' =>
+          Icons.alarm_rounded,
+        'leave_request_new' ||
+        'backup_attendance_request' ||
+        'pending_approval_digest' =>
+          Icons.fact_check_outlined,
+        'leave_decision' || 'leave_expiry' => Icons.event_note_outlined,
+        'backup_attendance_decision' => Icons.verified_outlined,
+        'offline_sync_result' => Icons.cloud_done_outlined,
+        'absent_marked' => Icons.event_busy_outlined,
+        'device_registered' => Icons.smartphone_outlined,
+        'team_daily_summary' => Icons.groups_outlined,
+        _ => Icons.notifications_none_rounded,
+      };
+
   Widget _buildNotificationItem(BuildContext context, WidgetRef ref, NotificationModel item) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
@@ -164,7 +190,9 @@ class NotificationScreen extends ConsumerWidget {
         ? AppColors.primary.withValues(alpha: isDark ? 0.16 : 0.06)
         : theme.cardTheme.color;
 
-    return Container(
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOut,
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
       decoration: BoxDecoration(
         color: bgColor,
@@ -178,6 +206,7 @@ class NotificationScreen extends ConsumerWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: () async {
+          tapHaptic();
           if (unread) {
             await ref.read(notificationActionProvider.notifier).markAsRead(item.id);
           }
@@ -195,9 +224,7 @@ class NotificationScreen extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
-                  unread
-                      ? Icons.notifications_active_rounded
-                      : Icons.notifications_rounded,
+                  _iconFor(item.dataJson?['type'] as String?),
                   color: AppColors.primary,
                   size: 20,
                 ),
@@ -215,7 +242,7 @@ class NotificationScreen extends ConsumerWidget {
                             item.title,
                             style: theme.textTheme.bodyMedium?.copyWith(
                               fontWeight:
-                                  unread ? FontWeight.w700 : FontWeight.w500,
+                                  unread ? FontWeight.w600 : FontWeight.w500,
                             ),
                           ),
                         ),
@@ -227,7 +254,7 @@ class NotificationScreen extends ConsumerWidget {
                             margin: const EdgeInsets.only(top: 5),
                             decoration: const BoxDecoration(
                               shape: BoxShape.circle,
-                              color: AppColors.info,
+                              color: AppColors.accent,
                             ),
                           ),
                         ],

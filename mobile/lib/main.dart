@@ -1,11 +1,10 @@
 import 'dart:convert';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mobile/core/constants/storage_keys.dart';
@@ -24,9 +23,7 @@ import 'package:mobile/features/auth/presentation/providers/auth_providers.dart'
 import 'package:mobile/firebase_options.dart';
 
 Future<RemoteMessage?> _initializeFirebase(SharedPreferences prefs) async {
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   final fcm = FirebaseMessaging.instance;
 
   // Permission diminta setelah login (lihat LoginScreen), bukan di splash.
@@ -77,14 +74,12 @@ Future<RemoteMessage?> _initializeFirebase(SharedPreferences prefs) async {
   return fcm.getInitialMessage();
 }
 
-  // (Foreground/local-notif tap & background tap navigation di-handle oleh
-  //  PushNotificationService.handleNotificationTap via navigatorKey.)
+// (Foreground/local-notif tap & background tap navigation di-handle oleh
+//  PushNotificationService.handleNotificationTap via navigatorKey.)
 
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   debugPrint('[FCM] background: ${message.notification?.title}');
   // Hapus pemanggilan showFromMap di background handler agar OS Android / FCM native
   // tidak menampilkan duplikasi notifikasi (karena FCM menampilkan payload notification secara otomatis).
@@ -101,7 +96,7 @@ void main() async {
   SessionManager.setPrefs(prefs);
   await SessionManager.loadToken();
   final isLoggedInPref = SessionManager.hasToken;
-   RemoteMessage? initialMessage;
+  RemoteMessage? initialMessage;
   try {
     initialMessage = await _initializeFirebase(prefs);
   } catch (e) {
@@ -121,19 +116,18 @@ void main() async {
 
   // 1. Connectivity monitoring using connectivity_plus to trigger sync when network returns
   Connectivity().onConnectivityChanged.listen((results) async {
-    final isOnline = results.any((result) => 
-      result == ConnectivityResult.mobile || 
-      result == ConnectivityResult.wifi || 
-      result == ConnectivityResult.ethernet
+    final isOnline = results.any(
+      (result) =>
+          result == ConnectivityResult.mobile ||
+          result == ConnectivityResult.wifi ||
+          result == ConnectivityResult.ethernet,
     );
     if (isOnline) {
       try {
         await WorkManagerService.triggerOneTimeSync();
 
         final container = ProviderContainer(
-          overrides: [
-            sharedPreferencesProvider.overrideWithValue(prefs),
-          ],
+          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
         );
         final offlineService = container.read(offlineAttendanceServiceProvider);
         // Hanya antrean user yang sedang login (token yang terkirim milik user ini).
@@ -157,7 +151,7 @@ void main() async {
           padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Text(
             'Terjadi kesalahan:\n${details.exception}',
-                style: TextStyle(color: AppColors.error),
+            style: TextStyle(color: AppColors.error),
             textAlign: TextAlign.center,
           ),
         ),
@@ -195,8 +189,6 @@ void main() async {
 class AbsensiApp extends ConsumerWidget {
   const AbsensiApp({super.key});
 
-  static final _exitAttempt = <DateTime>[];
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
@@ -208,50 +200,19 @@ class AbsensiApp extends ConsumerWidget {
       ref.read(appStateProvider.notifier).logout();
     };
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) async {
-        if (didPop) return;
-        final goRouter = GoRouter.maybeOf(context);
-        if (goRouter != null && goRouter.canPop()) {
-          goRouter.pop();
-          return;
-        }
-
-        final now = DateTime.now();
-        _exitAttempt
-          ..removeWhere((t) => now.difference(t).inSeconds > 2)
-          ..add(now);
-
-        if (_exitAttempt.length >= 2) {
-          SystemChannels.platform.invokeMethod('SystemNavigator.pop');
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Tekan sekali lagi untuk keluar'),
-              duration: Duration(seconds: 2),
-            ),
-          );
-        }
-      },
-      child: MaterialApp.router(
-        title: 'Absensi - PT Bumi Siak Pusako',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.lightTheme,
-        darkTheme: AppTheme.darkTheme,
-        themeMode: themeMode,
-        routerConfig: router,
-        localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        supportedLocales: const [
-          Locale('id', 'ID'),
-          Locale('en', 'US'),
-        ],
-      ),
+    return MaterialApp.router(
+      title: 'Absensi - PT Bumi Siak Pusako',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: themeMode,
+      routerConfig: router,
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: const [Locale('id', 'ID'), Locale('en', 'US')],
     );
   }
 }
-

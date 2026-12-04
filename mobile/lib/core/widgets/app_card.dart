@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mobile/core/theme/app_theme.dart';
+import 'package:mobile/core/widgets/motion.dart';
 
 class AppCard extends StatelessWidget {
   final Widget child;
@@ -45,7 +46,7 @@ class AppCard extends StatelessWidget {
       child: child,
     );
 
-    return Card(
+    final card = Card(
       color: color ?? theme.cardTheme.color,
       elevation: elevation ?? 0,
       margin: margin ?? EdgeInsets.zero,
@@ -54,9 +55,14 @@ class AppCard extends StatelessWidget {
       child: onTap == null
           ? content
           : InkWell(
-              onTap: onTap,
+              onTap: () {
+                tapHaptic();
+                onTap!();
+              },
               child: content,
             ),
     );
+
+    return Pressable(onTap: onTap, child: card);
   }
 }

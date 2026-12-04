@@ -38,24 +38,27 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       ),
     );
 
-    _controller.repeat(reverse: true, period: const Duration(milliseconds: 1500));
+    _controller.repeat(
+      reverse: true,
+      period: const Duration(milliseconds: 1500),
+    );
 
     _finishSplashAfterMinimum();
   }
 
-   void _finishSplashAfterMinimum() {
-     WidgetsBinding.instance.addPostFrameCallback((_) async {
-       if (_splashCompleted) return;
+  void _finishSplashAfterMinimum() {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (_splashCompleted) return;
 
-       await Future.delayed(const Duration(milliseconds: 1500));
+      await Future.delayed(const Duration(milliseconds: 1500));
 
-       if (!mounted || _splashCompleted) return;
+      if (!mounted || _splashCompleted) return;
 
       // Splash tidak melakukan API call — cukup finishSplash()
       _splashCompleted = true;
       ref.read(appStateProvider.notifier).finishSplash();
-     });
-   }
+    });
+  }
 
   @override
   void dispose() {
@@ -69,9 +72,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
     return Scaffold(
       body: Container(
-        decoration: BoxDecoration(
-          gradient: AppTheme.brandGradient(brightness),
-        ),
+        decoration: BoxDecoration(gradient: AppTheme.brandGradient(brightness)),
         child: Stack(
           children: [
             Positioned(
@@ -99,8 +100,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                           padding: const EdgeInsets.all(20),
                           decoration: BoxDecoration(
                             color: Colors.white,
-                            borderRadius:
-                                BorderRadius.circular(AppTheme.radiusXL),
+                            borderRadius: BorderRadius.circular(
+                              AppTheme.radiusXL,
+                            ),
                             boxShadow: [
                               BoxShadow(
                                 color: Colors.black.withValues(alpha: 0.18),
@@ -128,7 +130,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                       'Sistem Absensi',
                       style: TextStyle(
                         fontSize: 24,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: Colors.white,
                         letterSpacing: 0.2,
                       ),
@@ -148,8 +150,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                       height: 4,
                       decoration: BoxDecoration(
                         color: AppColors.accent,
-                        borderRadius:
-                            BorderRadius.circular(AppTheme.radiusPill),
+                        borderRadius: BorderRadius.circular(
+                          AppTheme.radiusPill,
+                        ),
                       ),
                     ),
                   ],

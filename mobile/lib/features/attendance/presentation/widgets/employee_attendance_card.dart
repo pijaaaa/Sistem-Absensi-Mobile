@@ -40,7 +40,7 @@ class EmployeeAttendanceCard extends StatelessWidget {
                     Text(
                       employee.name,
                       style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     Text(

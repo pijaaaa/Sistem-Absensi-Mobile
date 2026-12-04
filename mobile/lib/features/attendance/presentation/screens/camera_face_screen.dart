@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:io';
+
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -142,9 +144,9 @@ class _CameraFaceScreenState extends ConsumerState<CameraFaceScreen>
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error kamera: ${e.toString()}')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Error kamera: ${e.toString()}')));
     }
   }
 
@@ -220,9 +222,9 @@ class _CameraFaceScreenState extends ConsumerState<CameraFaceScreen>
   void _presentChallenge(int index) {
     if (!mounted) return;
     final challenge = _challenges[index];
-    ref.read(faceEnrollmentProvider.notifier).setLivenessChallenge(
-          challenge.instruction,
-        );
+    ref
+        .read(faceEnrollmentProvider.notifier)
+        .setLivenessChallenge(challenge.instruction);
   }
 
   Future<void> _analyzeFrame() async {
@@ -243,7 +245,9 @@ class _CameraFaceScreenState extends ConsumerState<CameraFaceScreen>
 
         if (_lockedTrackingId == null && analysis.trackingId != null) {
           _lockedTrackingId = analysis.trackingId;
-        } else if (_lockedTrackingId != null && analysis.trackingId != null && analysis.trackingId != _lockedTrackingId) {
+        } else if (_lockedTrackingId != null &&
+            analysis.trackingId != null &&
+            analysis.trackingId != _lockedTrackingId) {
           return;
         }
 
@@ -275,7 +279,11 @@ class _CameraFaceScreenState extends ConsumerState<CameraFaceScreen>
 
     if (yaw.abs() < _yawThreshold) return false;
     final dir = yaw < 0 ? 'left' : 'right';
-    final targetDir = _challenges[_currentChallengeIndex].type == LivenessChallengeType.turnLeft ? 'left' : 'right';
+    final targetDir =
+        _challenges[_currentChallengeIndex].type ==
+            LivenessChallengeType.turnLeft
+        ? 'left'
+        : 'right';
 
     if (dir == targetDir) {
       _returningToCenter = true;
@@ -364,9 +372,8 @@ class _CameraFaceScreenState extends ConsumerState<CameraFaceScreen>
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: ${e.toString()}')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Error: ${e.toString()}')));
         setState(() => _capturing = false);
       }
     } finally {
@@ -381,7 +388,7 @@ class _CameraFaceScreenState extends ConsumerState<CameraFaceScreen>
   String _getChallengeInstruction() {
     if (!_livenessActive) return 'Posisikan wajah Anda di dalam bingkai oval';
     if (_livenessDone) return 'Luruskan wajah ke kamera';
-    if (_challengeCompleted) return 'Bagus!';
+    if (_challengeCompleted) return 'Bagus';
     if (_returningToCenter) return 'Kembalikan posisi wajah ke tengah';
 
     final challenge = _challenges[_currentChallengeIndex];
@@ -462,11 +469,38 @@ class _CameraFaceScreenState extends ConsumerState<CameraFaceScreen>
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // Crisp Camera Preview
+          // Preview memenuhi layar dengan crop (BoxFit.cover), bukan ditarik.
+          // previewSize dilaporkan landscape, jadi lebar/tinggi ditukar untuk potret.
           Positioned.fill(
-            child: AspectRatio(
-              aspectRatio: _controller!.value.aspectRatio,
-              child: CameraPreview(_controller!),
+            child: ClipRect(
+              child: FittedBox(
+                fit: BoxFit.cover,
+                child: SizedBox(
+                  width: _controller!.value.previewSize?.height ?? 480,
+                  height: _controller!.value.previewSize?.width ?? 640,
+                  child: CameraPreview(_controller!),
+                ),
+              ),
+            ),
+          ),
+
+          // 2. Lapisan gelap di atas agar judul & tombol tutup tetap terbaca
+          // walau latar kamera terang (lampu, jendela).
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: MediaQuery.of(context).padding.top + kToolbarHeight + 48,
+            child: const IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x99000000), Color(0x00000000)],
+                  ),
+                ),
+              ),
             ),
           ),
 
@@ -483,16 +517,15 @@ class _CameraFaceScreenState extends ConsumerState<CameraFaceScreen>
                     animation: _scannerAnimation,
                     builder: (context, child) {
                       final activeColor = _faceDetected
-                          ? (_challengeCompleted ? AppColors.success : AppColors.primary)
+                          ? (_challengeCompleted
+                                ? AppColors.success
+                                : AppColors.primary)
                           : Colors.white70;
 
                       return Container(
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(140),
-                          border: Border.all(
-                            color: activeColor,
-                            width: 3.5,
-                          ),
+                          border: Border.all(color: activeColor, width: 3.5),
                           boxShadow: [
                             BoxShadow(
                               color: activeColor.withValues(alpha: 0.4),
@@ -520,7 +553,9 @@ class _CameraFaceScreenState extends ConsumerState<CameraFaceScreen>
                               color: AppColors.accent,
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppColors.accent.withValues(alpha: 0.8),
+                                  color: AppColors.accent.withValues(
+                                    alpha: 0.8,
+                                  ),
                                   blurRadius: 8,
                                   spreadRadius: 2,
                                 ),
@@ -533,11 +568,7 @@ class _CameraFaceScreenState extends ConsumerState<CameraFaceScreen>
 
                   // Center indicator icon when no face detected
                   if (!_faceDetected)
-                    const Icon(
-                      Icons.face,
-                      size: 64,
-                      color: Colors.white24,
-                    ),
+                    const Icon(Icons.face, size: 64, color: Colors.white24),
                 ],
               ),
             ),
@@ -612,11 +643,7 @@ class _CameraFaceScreenState extends ConsumerState<CameraFaceScreen>
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  _buildChallengeChip(
-                    'Depan',
-                    active: false,
-                    done: true,
-                  ),
+                  _buildChallengeChip('Depan', active: false, done: true),
                   const SizedBox(width: 10),
                   _buildChallengeChip(
                     'Kanan',
@@ -634,7 +661,7 @@ class _CameraFaceScreenState extends ConsumerState<CameraFaceScreen>
             ),
 
           // Skip button fallback if needed
-          if (_showSkip)
+          if (_showSkip && kDebugMode)
             Positioned(
               bottom: 40,
               left: 0,
@@ -683,13 +710,13 @@ class _CameraFaceScreenState extends ConsumerState<CameraFaceScreen>
     final bgColor = active
         ? AppColors.accent
         : done
-            ? AppColors.primary
-            : Colors.white.withValues(alpha: 0.12);
+        ? AppColors.primary
+        : Colors.white.withValues(alpha: 0.12);
     final fgColor = active
         ? AppColors.lightTextPrimary
         : done
-            ? Colors.white
-            : Colors.white70;
+        ? Colors.white
+        : Colors.white70;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),

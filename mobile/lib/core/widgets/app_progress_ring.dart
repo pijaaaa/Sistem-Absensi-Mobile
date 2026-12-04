@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mobile/core/theme/app_colors.dart';
+import 'package:mobile/core/widgets/motion.dart';
 
 class AppProgressRing extends StatelessWidget {
   final double value;
@@ -30,15 +31,23 @@ class AppProgressRing extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          SizedBox(
-            width: size,
-            height: size,
-            child: CircularProgressIndicator(
-              value: value.clamp(0.0, 1.0),
-              strokeWidth: strokeWidth,
-              strokeCap: StrokeCap.round,
-              backgroundColor: trackColor,
-              color: activeColor,
+          // Cincin mengisi dari 0 saat muncul, lalu bergerak halus antar nilai.
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: value.clamp(0.0, 1.0)),
+            duration: reduceMotion(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 900),
+            curve: Curves.easeOutCubic,
+            builder: (context, v, _) => SizedBox(
+              width: size,
+              height: size,
+              child: CircularProgressIndicator(
+                value: v,
+                strokeWidth: strokeWidth,
+                strokeCap: StrokeCap.round,
+                backgroundColor: trackColor,
+                color: activeColor,
+              ),
             ),
           ),
           ?child,

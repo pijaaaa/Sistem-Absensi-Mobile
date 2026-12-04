@@ -1,8 +1,18 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+
 import 'app_colors.dart';
 
 class AppTheme {
+  /// Transisi halaman: geser + fade halus di Android, gaya iOS di iOS.
+  static const _pageTransitions = PageTransitionsTheme(
+    builders: {
+      TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+    },
+  );
+
   static ThemeData get lightTheme {
     final base = ColorScheme.light(
       brightness: Brightness.light,
@@ -21,25 +31,31 @@ class AppTheme {
       onError: Colors.white,
     );
 
-    final textTheme = GoogleFonts.poppinsTextTheme(
-      ThemeData.light().textTheme,
-    );
+    final textTheme = GoogleFonts.poppinsTextTheme(ThemeData.light().textTheme);
 
     return ThemeData(
       colorScheme: base,
       textTheme: textTheme,
       useMaterial3: true,
+      pageTransitionsTheme: _pageTransitions,
       brightness: Brightness.light,
       scaffoldBackgroundColor: AppColors.lightBackground,
+      // App bar terang menyatu dengan halaman (bukan blok hijau pekat);
+      // ikon status bar otomatis gelap karena latarnya terang.
       appBarTheme: AppBarTheme(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: AppColors.lightBackground,
+        foregroundColor: AppColors.lightTextPrimary,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
         centerTitle: true,
         elevation: 0,
+        shape: const Border(
+          bottom: BorderSide(color: AppColors.lightBorder),
+        ),
         titleTextStyle: GoogleFonts.poppins(
           fontSize: 20,
           fontWeight: FontWeight.w600,
-          color: Colors.white,
+          color: AppColors.lightTextPrimary,
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -52,7 +68,22 @@ class AppTheme {
           padding: const EdgeInsets.symmetric(vertical: 16),
           textStyle: GoogleFonts.poppins(
             fontSize: 16,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+      // Ukuran & bentuk sama dengan tombol isi agar sepasang tombol sejajar.
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.primary,
+          side: BorderSide(color: AppColors.primary.withValues(alpha: 0.5)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          textStyle: GoogleFonts.poppins(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),
@@ -68,7 +99,10 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.lightSurfaceMuted,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 16,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusMD),
           borderSide: BorderSide(color: AppColors.lightBorder),
@@ -83,11 +117,16 @@ class AppTheme {
         ),
         floatingLabelBehavior: FloatingLabelBehavior.always,
         labelStyle: GoogleFonts.poppins(fontSize: 14),
-        hintStyle: GoogleFonts.poppins(fontSize: 14, color: AppColors.lightTextSecondary),
+        hintStyle: GoogleFonts.poppins(
+          fontSize: 14,
+          color: AppColors.lightTextSecondary,
+        ),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.lightTextPrimary,
+        // Warna teks eksplisit: bawaan M3 (onInverseSurface) gelap di tema gelap.
+        contentTextStyle: GoogleFonts.poppins(fontSize: 14, color: Colors.white),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radiusSM),
         ),
@@ -100,6 +139,13 @@ class AppTheme {
           borderRadius: BorderRadius.circular(radiusLG),
           side: BorderSide(color: AppColors.lightBorder),
         ),
+      ),
+      // App bar terang: tab aktif hijau brand, lainnya abu.
+      tabBarTheme: const TabBarThemeData(
+        labelColor: AppColors.primary,
+        unselectedLabelColor: AppColors.lightTextSecondary,
+        indicatorColor: AppColors.primary,
+        dividerColor: Colors.transparent,
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.lightSurface,
@@ -134,8 +180,16 @@ class AppTheme {
       ),
       dividerColor: AppColors.lightBorder,
       listTileTheme: ListTileThemeData(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        iconColor: AppColors.lightTextSecondary,
+        titleTextStyle: GoogleFonts.poppins(
+          fontSize: 15,
+          fontWeight: FontWeight.w500,
+          color: AppColors.lightTextPrimary,
+        ),
+        subtitleTextStyle: GoogleFonts.poppins(
+          fontSize: 12,
+          color: AppColors.lightTextSecondary,
         ),
       ),
     );
@@ -159,14 +213,13 @@ class AppTheme {
       onError: Colors.white,
     );
 
-    final textTheme = GoogleFonts.poppinsTextTheme(
-      ThemeData.dark().textTheme,
-    );
+    final textTheme = GoogleFonts.poppinsTextTheme(ThemeData.dark().textTheme);
 
     return ThemeData(
       colorScheme: base,
       textTheme: textTheme,
       useMaterial3: true,
+      pageTransitionsTheme: _pageTransitions,
       brightness: Brightness.dark,
       scaffoldBackgroundColor: AppColors.darkBackground,
       appBarTheme: AppBarTheme(
@@ -183,20 +236,35 @@ class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.primary,
-          foregroundColor: AppColors.darkBackground,
+          foregroundColor: Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
           padding: const EdgeInsets.symmetric(vertical: 16),
           textStyle: GoogleFonts.poppins(
             fontSize: 16,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+      // Ukuran & bentuk sama dengan tombol isi agar sepasang tombol sejajar.
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.primaryMuted,
+          side: BorderSide(color: AppColors.primaryMuted.withValues(alpha: 0.5)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          textStyle: GoogleFonts.poppins(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.primary,
+          foregroundColor: AppColors.primaryMuted,
           textStyle: GoogleFonts.poppins(
             fontSize: 14,
             fontWeight: FontWeight.w500,
@@ -206,7 +274,10 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.darkSurfaceHigh,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 16,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusMD),
           borderSide: BorderSide(color: AppColors.darkBorder),
@@ -221,11 +292,16 @@ class AppTheme {
         ),
         floatingLabelBehavior: FloatingLabelBehavior.always,
         labelStyle: GoogleFonts.poppins(fontSize: 14),
-        hintStyle: GoogleFonts.poppins(fontSize: 14, color: AppColors.darkTextSecondary),
+        hintStyle: GoogleFonts.poppins(
+          fontSize: 14,
+          color: AppColors.darkTextSecondary,
+        ),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.darkSurfaceHigh,
+        // Warna teks eksplisit: bawaan M3 (onInverseSurface) gelap di tema gelap.
+        contentTextStyle: GoogleFonts.poppins(fontSize: 14, color: AppColors.darkTextPrimary),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radiusSM),
         ),
@@ -239,6 +315,13 @@ class AppTheme {
           side: BorderSide(color: AppColors.darkBorder),
         ),
       ),
+      // App bar gelap: hijau brand terlalu gelap untuk teks, pakai teks terang.
+      tabBarTheme: const TabBarThemeData(
+        labelColor: AppColors.darkTextPrimary,
+        unselectedLabelColor: AppColors.darkTextSecondary,
+        indicatorColor: AppColors.accent,
+        dividerColor: Colors.transparent,
+      ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.darkSurface,
         indicatorColor: AppColors.primary.withValues(alpha: 0.28),
@@ -250,14 +333,18 @@ class AppTheme {
           return GoogleFonts.poppins(
             fontSize: 11,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-            color: selected ? AppColors.primarySoft : AppColors.darkTextSecondary,
+            color: selected
+                ? AppColors.primarySoft
+                : AppColors.darkTextSecondary,
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
             size: 22,
-            color: selected ? AppColors.primarySoft : AppColors.darkTextSecondary,
+            color: selected
+                ? AppColors.primarySoft
+                : AppColors.darkTextSecondary,
           );
         }),
       ),
@@ -272,8 +359,16 @@ class AppTheme {
       ),
       dividerColor: AppColors.darkBorder,
       listTileTheme: ListTileThemeData(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        iconColor: AppColors.darkTextSecondary,
+        titleTextStyle: GoogleFonts.poppins(
+          fontSize: 15,
+          fontWeight: FontWeight.w500,
+          color: AppColors.darkTextPrimary,
+        ),
+        subtitleTextStyle: GoogleFonts.poppins(
+          fontSize: 12,
+          color: AppColors.darkTextSecondary,
         ),
       ),
     );
@@ -282,7 +377,7 @@ class AppTheme {
   // Typography scales
   static TextStyle displayLarge = GoogleFonts.poppins(
     fontSize: 28,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
   );
 
   static TextStyle displayMedium = GoogleFonts.poppins(

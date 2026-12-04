@@ -202,4 +202,25 @@ class LeaveRequestTest extends TestCase
         $this->assertSame(3, LeaveBalance::where('employee_id', $user->employee->id)->first()->used);
         $this->assertSame('pending', $extra->fresh()->status);
     }
+
+    public function test_history_filters_by_status(): void
+    {
+        $user = $this->makeEmployeeUser('karyawan', $this->deptA);
+        $eid = $user->employee->id;
+        foreach (['pending', 'approved', 'approved', 'rejected'] as $i => $status) {
+            LeaveRequest::create([
+                'employee_id' => $eid, 'type' => 'izin', 'status' => $status,
+                'start_date' => '2026-10-'.(20 + $i), 'end_date' => '2026-10-'.(20 + $i),
+            ]);
+        }
+
+        $count = fn (string $query) => count($this->actingAs($user, 'sanctum')
+            ->getJson('/api/leave-requests'.$query)->assertOk()->json('data'));
+
+        $this->assertSame(4, $count(''));
+        $this->assertSame(1, $count('?status=pending'));
+        $this->assertSame(2, $count('?status=approved'));
+        $this->assertSame(1, $count('?status=rejected'));
+        $this->actingAs($user, 'sanctum')->getJson('/api/leave-requests?status=bogus')->assertStatus(422);
+    }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile/core/widgets/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile/core/theme/app_colors.dart';
@@ -26,7 +27,7 @@ class _DeviceRegistrationScreenState
       appBar: AppBar(
         title: const Text('Registrasi Device'),
       ),
-      body: SafeArea(
+      body: FadeSlideIn(child: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
           children: [
@@ -43,7 +44,7 @@ class _DeviceRegistrationScreenState
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.28),
+                      color: Colors.black.withValues(alpha: 0.12),
                       blurRadius: 22,
                       offset: const Offset(0, 10),
                     ),
@@ -60,7 +61,7 @@ class _DeviceRegistrationScreenState
             Text(
               'Device Baru Terdeteksi',
               style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w600,
               ),
               textAlign: TextAlign.center,
             ),
@@ -150,7 +151,7 @@ class _DeviceRegistrationScreenState
               ),
           ],
         ),
-      ),
+      )),
     );
   }
 
@@ -223,7 +224,7 @@ class _DeviceRegistrationScreenState
                   Text(
                     title,
                     style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w600,
                       color: color,
                     ),
                   ),
@@ -237,7 +238,7 @@ class _DeviceRegistrationScreenState
                 ],
               ),
             ),
-            Icon(Icons.arrow_forward_ios, size: 16, color: color),
+            Icon(Icons.chevron_right, size: 20, color: color),
           ],
         ),
       ),

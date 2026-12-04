@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile/core/widgets/motion.dart';
 import 'package:mobile/core/theme/app_colors.dart';
 import 'package:mobile/core/theme/app_theme.dart';
 
@@ -48,7 +49,9 @@ class OnboardingPage extends StatelessWidget {
                     ),
                   ),
                 ),
-                Container(
+                PopIn(
+                  delay: const Duration(milliseconds: 80),
+                  child: Container(
                   width: 140,
                   height: 140,
                   decoration: BoxDecoration(
@@ -59,6 +62,7 @@ class OnboardingPage extends StatelessWidget {
                     boxShadow: AppTheme.softShadow(theme.brightness),
                   ),
                   child: Icon(icon, size: 64, color: accent),
+                ),
                 ),
                 Positioned(
                   top: 24,
@@ -79,10 +83,14 @@ class OnboardingPage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 36),
+          FadeSlideIn(
+            delay: const Duration(milliseconds: 160),
+            child: Column(
+              children: [
           Text(
             title,
             style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               height: 1.25,
               color: isDark
                   ? AppColors.darkTextPrimary
@@ -100,6 +108,9 @@ class OnboardingPage extends StatelessWidget {
                   : AppColors.lightTextSecondary,
             ),
             textAlign: TextAlign.center,
+          ),
+              ],
+            ),
           ),
         ],
       ),

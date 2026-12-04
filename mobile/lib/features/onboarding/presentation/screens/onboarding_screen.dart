@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile/core/providers/app_state_provider.dart';
 import 'package:mobile/core/theme/app_colors.dart';
@@ -62,6 +63,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 
   void _nextPage() {
+    HapticFeedback.selectionClick();
     if (_currentPage < _pages.length - 1) {
       _pageController.nextPage(
         duration: const Duration(milliseconds: 300),
@@ -105,24 +107,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 padding: const EdgeInsets.fromLTRB(20, 8, 12, 0),
                 child: Row(
                   children: [
-                    Container(
+                    Image.asset(
+                      'assets/images/bsplogo.png',
                       width: 36,
                       height: 36,
-                      decoration: BoxDecoration(
-                        color: AppColors.primary,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) => const Icon(
                         Icons.fingerprint,
-                        color: Colors.white,
-                        size: 20,
+                        color: AppColors.primary,
                       ),
                     ),
                     const SizedBox(width: 10),
                     Text(
                       'Absensi BSP',
                       style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     const Spacer(),

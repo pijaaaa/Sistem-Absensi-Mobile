@@ -166,6 +166,8 @@ class SummaryService
                 'status' => $this->dayStatus($cursor, $attendance, $leave, $this->joinedOn($employee)),
                 'check_in' => $attendance?->check_in_at?->format('H:i'),
                 'check_out' => $attendance?->check_out_at?->format('H:i'),
+                'late_minutes' => $attendance?->late_minutes,
+                'late_level' => $attendance?->late_level,
             ];
 
             $cursor->addDay();

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:mobile/core/widgets/app_card.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile/core/theme/app_colors.dart';
@@ -19,6 +21,49 @@ class HistoryScreen extends ConsumerStatefulWidget {
 }
 
 class _HistoryScreenState extends ConsumerState<HistoryScreen> {
+  /// Arah geser terakhir: 1 = ke bulan berikutnya, -1 = sebelumnya.
+  int _direction = 1;
+
+  void _changeMonth(int delta) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _direction = delta;
+      _currentMonth = DateTime(_currentMonth.year, _currentMonth.month + delta);
+    });
+  }
+
+  Widget _calendar(BuildContext context, AttendanceSummaryModel summary) {
+    return GestureDetector(
+      onHorizontalDragEnd: (d) {
+        final v = d.primaryVelocity ?? 0;
+        if (v.abs() < 250) return;
+        _changeMonth(v < 0 ? 1 : -1);
+      },
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 280),
+        switchInCurve: Curves.easeOutCubic,
+        transitionBuilder: (child, anim) => FadeTransition(
+          opacity: anim,
+          child: SlideTransition(
+            position: Tween(
+              begin: Offset(0.08 * _direction, 0),
+              end: Offset.zero,
+            ).animate(anim),
+            child: child,
+          ),
+        ),
+        child: _CalendarGrid(
+          key: ValueKey(_currentMonth),
+          month: _currentMonth,
+          calendar: summary.calendar,
+          onDateSelected: (date, status) {
+            _showAttendanceDetail(context, date, status);
+          },
+        ),
+      ),
+    );
+  }
+
   DateTime _currentMonth = DateTime.now();
 
   @override
@@ -39,7 +84,11 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           // Month Picker
           _MonthHeader(
             month: _currentMonth,
-            onMonthChanged: (month) => setState(() => _currentMonth = month),
+            onMonthChanged: (month) => _changeMonth(
+              (month.year - _currentMonth.year) * 12 +
+                  month.month -
+                  _currentMonth.month,
+            ),
           ),
 
           // Content
@@ -61,13 +110,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                           _OfflineQueueNavigationCard(count: offlineItems.length),
 
                           // Calendar Grid
-                          _CalendarGrid(
-                            month: _currentMonth,
-                            calendar: summary.calendar,
-                            onDateSelected: (date, status) {
-                              _showAttendanceDetail(context, date, status);
-                            },
-                          ),
+                          _calendar(context, summary),
                           const SizedBox(height: 16),
                           // Month Summary Card
                           _MonthSummaryCard(summary: summary),
@@ -110,13 +153,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         child: Column(
           children: [
-            _CalendarGrid(
-              month: _currentMonth,
-              calendar: summary.calendar,
-              onDateSelected: (date, status) {
-                _showAttendanceDetail(context, date, status);
-              },
-            ),
+            _calendar(context, summary),
             const SizedBox(height: 16),
             _MonthSummaryCard(summary: summary),
             const SizedBox(height: 24),
@@ -150,14 +187,11 @@ class _OfflineQueueNavigationCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final hasPending = count > 0;
 
-    return Card(
-      margin: const EdgeInsets.all(16),
-      child: InkWell(
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: AppCard(
         onTap: () => context.push('/offline-history'),
-        borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
+        child: Row(
             children: [
               Container(
                 padding: const EdgeInsets.all(12),
@@ -181,7 +215,7 @@ class _OfflineQueueNavigationCard extends ConsumerWidget {
                     Text(
                       'Antrean & Riwayat Offline',
                       style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -196,10 +230,9 @@ class _OfflineQueueNavigationCard extends ConsumerWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.arrow_forward_ios, size: 16),
+              const Icon(Icons.chevron_right, size: 20),
             ],
           ),
-        ),
       ),
     );
   }
@@ -222,29 +255,40 @@ class _MonthSummaryCard extends StatelessWidget {
           children: [
             Text(
               'Ringkasan Bulan Ini',
-              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
             ),
+            const SizedBox(height: 16),
+            _ShareBar(parts: [
+              (summary.totalPresent - summary.totalLate, AppColors.success),
+              (summary.totalLate, AppColors.warningYellow),
+              (summary.totalLeave, AppColors.info),
+              (summary.totalSick, AppColors.purple),
+              (summary.totalPermission, AppColors.cyan),
+              (summary.totalDinas, AppColors.teal),
+              (summary.totalAbsent, AppColors.alpha),
+            ]),
             const SizedBox(height: 12),
             _buildSummaryRow(context, 'Hadir', '${summary.totalPresent} hari', AppColors.success),
-            _buildSummaryRow(context, 'Telat', '${summary.totalLate} hari (${summary.totalMinutesLate} mnt)', AppColors.warningYellow),
+            _buildSummaryRow(context, 'Telat', '${summary.totalLate} hari · ${summary.totalMinutesLate} mnt', AppColors.warningYellow),
             _buildSummaryRow(context, 'Cuti', '${summary.totalLeave} hari', AppColors.info),
             _buildSummaryRow(context, 'Sakit', '${summary.totalSick} hari', AppColors.purple),
             _buildSummaryRow(context, 'Izin', '${summary.totalPermission} hari', AppColors.cyan),
             _buildSummaryRow(context, 'Dinas', '${summary.totalDinas} hari', AppColors.teal),
-            _buildSummaryRow(context, 'Alfa', '${summary.totalAbsent} hari', AppColors.alpha),
+            _buildSummaryRow(context, 'Alfa', '${summary.totalAbsent} hari', AppColors.alpha, last: true),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildSummaryRow(BuildContext context, String label, String value, Color color) {
+  Widget _buildSummaryRow(BuildContext context, String label, String value, Color color, {bool last = false}) {
+    final theme = Theme.of(context);
     return Container(
-      margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
+        border: last
+            ? null
+            : Border(bottom: BorderSide(color: theme.dividerColor.withValues(alpha: 0.6))),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -262,9 +306,9 @@ class _MonthSummaryCard extends StatelessWidget {
           ),
           Text(
             value,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: color,
+            style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
           ),
         ],
@@ -307,7 +351,7 @@ class _MonthHeader extends StatelessWidget implements PreferredSizeWidget {
               child: Text(
                 DateFormat('MMMM yyyy', 'id_ID').format(month),
                 style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -350,6 +394,7 @@ class _CalendarGrid extends StatelessWidget {
   final Function(DateTime, DayStatus?) onDateSelected;
 
   const _CalendarGrid({
+    super.key,
     required this.month,
     required this.calendar,
     required this.onDateSelected,
@@ -386,7 +431,7 @@ class _CalendarGrid extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ))
@@ -416,8 +461,12 @@ class _CalendarGrid extends StatelessWidget {
               final hasStatus = statusColor != null;
               final isToday = dayNumber == DateTime.now().day && month.month == DateTime.now().month && month.year == DateTime.now().year;
 
-              return GestureDetector(
-                onTap: () => onDateSelected(DateTime(month.year, month.month, dayNumber), status),
+              return InkResponse(
+                radius: 22,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  onDateSelected(DateTime(month.year, month.month, dayNumber), status);
+                },
                 child: Container(
                   alignment: Alignment.center,
                   child: Container(
@@ -437,7 +486,7 @@ class _CalendarGrid extends StatelessWidget {
                           color: hasStatus 
                               ? Colors.white 
                               : (isToday ? theme.colorScheme.primary : theme.colorScheme.onSurface),
-                          fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
+                          fontWeight: isToday ? FontWeight.w600 : FontWeight.normal,
                         ),
                       ),
                     ),
@@ -446,6 +495,8 @@ class _CalendarGrid extends StatelessWidget {
               );
             },
           ),
+          const SizedBox(height: 12),
+          const _CalendarLegend(),
         ],
       ),
     );
@@ -533,7 +584,7 @@ class _AttendanceDetailSheet extends StatelessWidget {
                   children: [
                     Text(
                       DateFormat('dd MMMM yyyy', 'id_ID').format(date),
-                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
                     ),
                     StatusChip(
                       label: _getStatusLabel(statusType),
@@ -575,7 +626,7 @@ class _AttendanceDetailSheet extends StatelessWidget {
           Text(
             value,
             style: theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w600,
               color: color,
             ),
           ),
@@ -614,5 +665,91 @@ class _AttendanceDetailSheet extends StatelessWidget {
       case 'absent': return StatusType.absent;
       default: return StatusType.offline;
     }
+  }
+}
+
+/// Satu bar proporsi: tiap warna = porsi hari dengan status itu.
+class _ShareBar extends StatelessWidget {
+  final List<(int, Color)> parts;
+
+  const _ShareBar({required this.parts});
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = parts.where((p) => p.$1 > 0).toList();
+    final track = Theme.of(context).dividerColor.withValues(alpha: 0.6);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(6),
+      child: SizedBox(
+        height: 12,
+        child: visible.isEmpty
+            ? ColoredBox(color: track)
+            : TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: 1),
+                duration: const Duration(milliseconds: 700),
+                curve: Curves.easeOutCubic,
+                builder: (context, t, _) => Row(
+                  children: [
+                    for (final p in visible)
+                      Flexible(
+                        flex: (p.$1 * 100 * t).round().clamp(1, 1 << 30),
+                        child: Container(
+                          margin: const EdgeInsets.only(right: 2),
+                          color: p.$2,
+                        ),
+                      ),
+                    Flexible(
+                      flex: ((1 - t) * 100 * visible.fold<int>(0, (a, p) => a + p.$1))
+                          .round()
+                          .clamp(0, 1 << 30),
+                      child: ColoredBox(color: track),
+                    ),
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+/// Keterangan warna kalender.
+class _CalendarLegend extends StatelessWidget {
+  const _CalendarLegend();
+
+  static const _items = [
+    ('Hadir', AppColors.success),
+    ('Telat', AppColors.warningYellow),
+    ('Cuti', AppColors.info),
+    ('Sakit', AppColors.purple),
+    ('Izin', AppColors.cyan),
+    ('Dinas', AppColors.teal),
+    ('Alfa', AppColors.alpha),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        );
+    return Wrap(
+      spacing: 12,
+      runSpacing: 6,
+      alignment: WrapAlignment.center,
+      children: [
+        for (final (label, color) in _items)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 4),
+              Text(label, style: style),
+            ],
+          ),
+      ],
+    );
   }
 }

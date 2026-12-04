@@ -73,7 +73,7 @@ Respons `data[]`: `{ client_uuid, status: created|duplicate|skipped_existing, re
 | Method | Path | Izin | Keterangan |
 |---|---|---|---|
 | POST | `/leave-requests` | `leave_requests.create` | `type`, `start_date`, `end_date`, `reason?`, `attachment?` (sakit). |
-| GET | `/leave-requests` | `leave_requests.view` | Riwayat sendiri. |
+| GET | `/leave-requests` | `leave_requests.view` | Riwayat sendiri. Filter opsional `?status=pending\|approved\|rejected`, `?type=cuti\|sakit\|izin\|dinas`. |
 | GET | `/leave-balance` | `leave_requests.view` | `{ year, quota, used, remaining }`. |
 | GET | `/leave-approval` | `leave_requests.approve` | Inbox manager (karyawan department sama). |
 | POST | `/leave-approval/{id}/approve` | `leave_requests.approve` | |

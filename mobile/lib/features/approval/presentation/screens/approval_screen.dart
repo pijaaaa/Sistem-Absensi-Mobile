@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:mobile/core/widgets/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile/core/theme/app_colors.dart';
 import 'package:mobile/core/widgets/app_avatar.dart';
@@ -42,8 +44,7 @@ class _ApprovalScreenState extends ConsumerState<ApprovalScreen>
         title: const Text('Approval'),
         bottom: TabBar(
           controller: _tabController,
-          indicatorColor: Colors.white,
-          labelStyle: const TextStyle(fontWeight: FontWeight.bold),
+          labelStyle: const TextStyle(fontWeight: FontWeight.w600),
           tabs: const [
             Tab(text: 'Pengajuan'),
             Tab(text: 'Kehadiran'),
@@ -127,7 +128,10 @@ class _LeaveApprovals extends ConsumerWidget {
             separatorBuilder: (context, index) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
               final item = pendingItems[index];
-              return _LeaveApprovalCard(item: item);
+              return StaggerItem(
+                index: index,
+                child: _LeaveApprovalCard(item: item),
+              );
             },
           ),
         );
@@ -137,7 +141,10 @@ class _LeaveApprovals extends ConsumerWidget {
         itemCount: 3,
         itemBuilder: (context, index) => Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: SkeletonLoader(height: 180, borderRadius: BorderRadius.circular(20)),
+          child: SkeletonLoader(
+            height: 180,
+            borderRadius: BorderRadius.circular(20),
+          ),
         ),
       ),
       error: (error, stack) => ErrorState(
@@ -177,30 +184,40 @@ class _LeaveApprovalCard extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(item.employeeName ?? 'Unknown',
-                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                    Text(
+                      item.employeeName ?? 'Unknown',
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
                     Row(
                       children: [
                         Icon(icon, size: 13, color: AppColors.primary),
                         const SizedBox(width: 4),
-                        Text(label,
-                            style: TextStyle(
-                                color: theme.colorScheme.onSurfaceVariant,
-                                fontSize: 12)),
+                        Text(
+                          label,
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            fontSize: 12,
+                          ),
+                        ),
                       ],
                     ),
                   ],
                 ),
               ),
               StatusChip(
-                  label: 'Pending', type: StatusType.pending, outline: true),
+                label: 'Pending',
+                type: StatusType.pending,
+                outline: true,
+              ),
             ],
           ),
           const SizedBox(height: 12),
           Text('Periode: $dateRange', style: theme.textTheme.bodySmall),
           const SizedBox(height: 4),
-          Text('Alasan: ${item.reason ?? '-'}',
-              style: theme.textTheme.bodySmall),
+          Text(
+            'Alasan: ${item.reason ?? '-'}',
+            style: theme.textTheme.bodySmall,
+          ),
           const SizedBox(height: 16),
           Row(
             children: [
@@ -267,7 +284,11 @@ class _LeaveApprovalCard extends ConsumerWidget {
   }
 
   Future<void> _handleApprove(
-      BuildContext context, WidgetRef ref, int requestId) async {
+    BuildContext context,
+    WidgetRef ref,
+    int requestId,
+  ) async {
+    HapticFeedback.mediumImpact();
     final confirmed = await ConfirmDialog.show(
       context: context,
       title: 'Setujui?',
@@ -286,14 +307,13 @@ class _LeaveApprovalCard extends ConsumerWidget {
         state.when(
           data: (_) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Pengajuan disetujui')),
+              const SnackBar(content: Row(children: [Icon(Icons.check_circle_rounded, color: Colors.white, size: 18), SizedBox(width: 8), Text('Pengajuan disetujui')])),
             );
           },
           loading: () {},
           error: (error, _) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(error.toString())),
-            );
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(error.toString())));
           },
         );
       }
@@ -301,7 +321,11 @@ class _LeaveApprovalCard extends ConsumerWidget {
   }
 
   Future<void> _handleReject(
-      BuildContext context, WidgetRef ref, int requestId) async {
+    BuildContext context,
+    WidgetRef ref,
+    int requestId,
+  ) async {
+    HapticFeedback.selectionClick();
     final reasonController = TextEditingController();
 
     final confirmed = await showModalBottomSheet<bool>(
@@ -318,9 +342,11 @@ class _LeaveApprovalCard extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Tolak Pengajuan',
-                style:
-                    Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+            Text(
+              'Tolak Pengajuan',
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w600),
+            ),
             const SizedBox(height: 16),
             TextField(
               controller: reasonController,
@@ -349,8 +375,7 @@ class _LeaveApprovalCard extends ConsumerWidget {
                     onPressed: () {
                       if (reasonController.text.trim().isEmpty) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                              content: Text('Alasan harus diisi')),
+                          const SnackBar(content: Text('Alasan harus diisi')),
                         );
                         return;
                       }
@@ -376,15 +401,14 @@ class _LeaveApprovalCard extends ConsumerWidget {
       if (context.mounted) {
         state.when(
           data: (_) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Pengajuan ditolak')),
-            );
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(const SnackBar(content: Row(children: [Icon(Icons.cancel_rounded, color: Colors.white, size: 18), SizedBox(width: 8), Text('Pengajuan ditolak')])));
           },
           loading: () {},
           error: (error, _) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(error.toString())),
-            );
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(error.toString())));
           },
         );
       }
@@ -460,7 +484,10 @@ class _AttendanceApprovals extends ConsumerWidget {
             separatorBuilder: (context, index) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
               final item = pendingItems[index];
-              return _AttendanceApprovalCard(item: item);
+              return StaggerItem(
+                index: index,
+                child: _AttendanceApprovalCard(item: item),
+              );
             },
           ),
         );
@@ -470,7 +497,10 @@ class _AttendanceApprovals extends ConsumerWidget {
         itemCount: 3,
         itemBuilder: (context, index) => Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: SkeletonLoader(height: 150, borderRadius: BorderRadius.circular(20)),
+          child: SkeletonLoader(
+            height: 150,
+            borderRadius: BorderRadius.circular(20),
+          ),
         ),
       ),
       error: (error, stack) => ErrorState(
@@ -490,7 +520,10 @@ class _AttendanceApprovalCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final dateTime = item.attendanceDate != null
-        ? DateFormat('dd MMM yyyy • HH:mm', 'id_ID').format(item.attendanceDate!)
+        ? DateFormat(
+            'dd MMM yyyy • HH:mm',
+            'id_ID',
+          ).format(item.attendanceDate!)
         : '-';
 
     return AppCard(
@@ -504,12 +537,17 @@ class _AttendanceApprovalCard extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(item.employeeName ?? 'Unknown',
-                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                    Text(
+                      item.employeeName ?? 'Unknown',
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
                     const SizedBox(height: 4),
-                    Text(dateTime,
-                        style: TextStyle(
-                            color: theme.colorScheme.onSurfaceVariant)),
+                    Text(
+                      dateTime,
+                      style: TextStyle(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -529,8 +567,7 @@ class _AttendanceApprovalCard extends ConsumerWidget {
             ),
             child: Row(
               children: [
-                Icon(Icons.phone_android,
-                    size: 16, color: AppColors.accent),
+                Icon(Icons.phone_android, size: 16, color: AppColors.accent),
                 const SizedBox(width: 8),
                 Text(
                   'Device Cadangan',
@@ -569,7 +606,11 @@ class _AttendanceApprovalCard extends ConsumerWidget {
   }
 
   Future<void> _handleApprove(
-      BuildContext context, WidgetRef ref, int attendanceId) async {
+    BuildContext context,
+    WidgetRef ref,
+    int attendanceId,
+  ) async {
+    HapticFeedback.mediumImpact();
     final confirmed = await ConfirmDialog.show(
       context: context,
       title: 'Setujui Kehadiran?',
@@ -589,14 +630,13 @@ class _AttendanceApprovalCard extends ConsumerWidget {
         state.when(
           data: (_) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Kehadiran disetujui')),
+              const SnackBar(content: Row(children: [Icon(Icons.check_circle_rounded, color: Colors.white, size: 18), SizedBox(width: 8), Text('Kehadiran disetujui')])),
             );
           },
           loading: () {},
           error: (error, _) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(error.toString())),
-            );
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(error.toString())));
           },
         );
       }
@@ -604,7 +644,11 @@ class _AttendanceApprovalCard extends ConsumerWidget {
   }
 
   Future<void> _handleReject(
-      BuildContext context, WidgetRef ref, int attendanceId) async {
+    BuildContext context,
+    WidgetRef ref,
+    int attendanceId,
+  ) async {
+    HapticFeedback.selectionClick();
     final reasonController = TextEditingController();
 
     final confirmed = await showModalBottomSheet<bool>(
@@ -621,11 +665,11 @@ class _AttendanceApprovalCard extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Tolak Kehadiran',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleLarge
-                    ?.copyWith(fontWeight: FontWeight.bold)),
+            Text(
+              'Tolak Kehadiran',
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w600),
+            ),
             const SizedBox(height: 16),
             TextField(
               controller: reasonController,
@@ -680,15 +724,14 @@ class _AttendanceApprovalCard extends ConsumerWidget {
       if (context.mounted) {
         state.when(
           data: (_) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Kehadiran ditolak')),
-            );
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(const SnackBar(content: Row(children: [Icon(Icons.cancel_rounded, color: Colors.white, size: 18), SizedBox(width: 8), Text('Kehadiran ditolak')])));
           },
           loading: () {},
           error: (error, _) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(error.toString())),
-            );
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(error.toString())));
           },
         );
       }

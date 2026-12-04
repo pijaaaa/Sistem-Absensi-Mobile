@@ -13,3 +13,16 @@
 -dontwarn okio.**
 -dontwarn javax.annotation.**
 -dontwarn kotlin.**
+# WorkManager memakai Room; R8 membuang/mengganti nama WorkDatabase_Impl yang
+# dicari lewat refleksi, sehingga app crash saat start di build release.
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+-keep class androidx.work.impl.WorkDatabase_Impl { *; }
+-keep class androidx.work.** { *; }
+
+# Plugin google_mlkit_* membaca kelas lewat refleksi/JNI; tanpa keep, R8 merusaknya
+# dan analyzeFace gagal (NullPointerException) di build release.
+-keep class com.google_mlkit_commons.** { *; }
+-keep class com.google_mlkit_face_detection.** { *; }
+-keep class com.google.mlkit.** { *; }
+-keep class com.google.android.gms.internal.mlkit_vision_** { *; }
+-dontwarn com.google.mlkit.**

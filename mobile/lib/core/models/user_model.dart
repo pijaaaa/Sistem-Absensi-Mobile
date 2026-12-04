@@ -14,22 +14,22 @@ class UserModel {
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) => UserModel(
-        id: json['id'] as int? ?? 0,
-        name: json['name'] as String? ?? '',
-        email: json['email'] as String? ?? '',
-        role: json['role'] as String? ?? '',
-        employee: json['employee'] is Map<String, dynamic>
-            ? EmployeeModel.fromJson(json['employee'])
-            : null,
-      );
+    id: json['id'] as int? ?? 0,
+    name: json['name'] as String? ?? '',
+    email: json['email'] as String? ?? '',
+    role: json['role'] as String? ?? '',
+    employee: json['employee'] is Map<String, dynamic>
+        ? EmployeeModel.fromJson(json['employee'])
+        : null,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'email': email,
-        'role': role,
-        if (employee != null) 'employee': employee!.toJson(),
-      };
+    'id': id,
+    'name': name,
+    'email': email,
+    'role': role,
+    if (employee != null) 'employee': employee!.toJson(),
+  };
 }
 
 class EmployeeModel {
@@ -37,6 +37,7 @@ class EmployeeModel {
   final String nip;
   final String name;
   final int? departmentId;
+  final String? departmentName;
   final int? workLocationId;
   final WorkLocationModel? workLocation;
 
@@ -45,29 +46,38 @@ class EmployeeModel {
     required this.nip,
     required this.name,
     this.departmentId,
+    this.departmentName,
     this.workLocationId,
     this.workLocation,
   });
 
   factory EmployeeModel.fromJson(Map<String, dynamic> json) => EmployeeModel(
-        id: json['id'] as int? ?? 0,
-        nip: json['nip'] as String? ?? '',
-        name: json['name'] as String? ?? '',
-        departmentId: json['department_id'] as int?,
-        workLocationId: json['work_location_id'] as int?,
-        workLocation: json['work_location'] is Map<String, dynamic>
-            ? WorkLocationModel.fromJson(json['work_location'])
-            : null,
-      );
+    id: json['id'] as int? ?? 0,
+    nip: json['nip'] as String? ?? '',
+    name: json['name'] as String? ?? '',
+    // API mengirim objek `department`; `department_id` tetap dibaca untuk data lama.
+    departmentId:
+        json['department_id'] as int? ??
+        (json['department'] is Map ? json['department']['id'] as int? : null),
+    departmentName: json['department'] is Map
+        ? json['department']['name'] as String?
+        : null,
+    workLocationId: json['work_location_id'] as int?,
+    workLocation: json['work_location'] is Map<String, dynamic>
+        ? WorkLocationModel.fromJson(json['work_location'])
+        : null,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'nip': nip,
-        'name': name,
-        'department_id': departmentId,
-        'work_location_id': workLocationId,
-        if (workLocation != null) 'work_location': workLocation!.toJson(),
-      };
+    'id': id,
+    'nip': nip,
+    'name': name,
+    'department_id': departmentId,
+    if (departmentName != null)
+      'department': {'id': departmentId, 'name': departmentName},
+    'work_location_id': workLocationId,
+    if (workLocation != null) 'work_location': workLocation!.toJson(),
+  };
 }
 
 class WorkLocationModel {
@@ -104,12 +114,12 @@ class WorkLocationModel {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'mode': mode,
-        'lat': lat,
-        'lng': lng,
-        'radius_m': radiusM,
-        'polygon_json': polygonJson,
-      };
+    'id': id,
+    'name': name,
+    'mode': mode,
+    'lat': lat,
+    'lng': lng,
+    'radius_m': radiusM,
+    'polygon_json': polygonJson,
+  };
 }

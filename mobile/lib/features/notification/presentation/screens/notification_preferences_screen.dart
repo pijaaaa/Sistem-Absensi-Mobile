@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile/core/widgets/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile/features/auth/presentation/providers/auth_providers.dart';
 import 'package:mobile/features/notification/presentation/providers/notification_providers.dart';
@@ -35,7 +36,7 @@ class _NotificationPreferencesScreenState
 
     return Scaffold(
       appBar: AppBar(title: const Text('Pengaturan Notifikasi')),
-      body: prefsAsync.when(
+      body: FadeSlideIn(child: prefsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(
           child: Text('Gagal memuat: $e',
@@ -56,7 +57,7 @@ class _NotificationPreferencesScreenState
                   'Pengingat',
                   style: theme.textTheme.titleSmall?.copyWith(
                     color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -77,7 +78,7 @@ class _NotificationPreferencesScreenState
                   'Tidak dapat dimatikan',
                   style: theme.textTheme.titleSmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -89,7 +90,7 @@ class _NotificationPreferencesScreenState
             ],
           );
         },
-      ),
+      )),
     );
   }
 

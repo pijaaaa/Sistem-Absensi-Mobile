@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile/core/widgets/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:drift/drift.dart' hide Column;
 import 'package:mobile/core/theme/app_colors.dart';
@@ -80,7 +81,7 @@ class _OfflineHistoryScreenState extends ConsumerState<OfflineHistoryScreen> {
             ),
         ],
       ),
-      body: Column(
+      body: FadeSlideIn(child: Column(
         children: [
           Expanded(
             child: historyAsync.when(
@@ -99,7 +100,7 @@ class _OfflineHistoryScreenState extends ConsumerState<OfflineHistoryScreen> {
                   Text(
                     'Semua Tersinkron',
                     style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -172,7 +173,7 @@ class _OfflineHistoryScreenState extends ConsumerState<OfflineHistoryScreen> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 
@@ -197,7 +198,7 @@ class _OfflineHistoryScreenState extends ConsumerState<OfflineHistoryScreen> {
         Text(
           title,
           style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w600,
           ),
         ),
         const SizedBox(width: 8),
@@ -211,7 +212,7 @@ class _OfflineHistoryScreenState extends ConsumerState<OfflineHistoryScreen> {
             '$count',
             style: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w600,
               color: color,
             ),
           ),
@@ -302,7 +303,7 @@ class _OfflineHistoryItemCard extends StatelessWidget {
                       Text(
                         isCheckIn ? 'Absen Masuk (Offline)' : 'Absen Pulang (Offline)',
                         style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -374,7 +375,7 @@ class _OfflineHistoryItemCard extends StatelessWidget {
                           Text(
                             'Error',
                             style: theme.textTheme.bodySmall?.copyWith(
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w600,
                               color: AppColors.error,
                             ),
                           ),

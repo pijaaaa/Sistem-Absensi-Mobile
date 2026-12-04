@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile/core/widgets/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile/core/theme/app_colors.dart';
 import 'package:mobile/core/widgets/app_button.dart';
@@ -24,9 +25,7 @@ class _HistoryTabState extends ConsumerState<HistoryTab> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final requestsAsync = ref.watch(
-      leaveRequestsProvider(
-        LeaveRequestsParams(status: _selectedStatus),
-      ),
+      leaveRequestsProvider(LeaveRequestsParams(status: _selectedStatus)),
     );
 
     return Column(
@@ -74,14 +73,21 @@ class _HistoryTabState extends ConsumerState<HistoryTab> {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        'Belum ada pengajuan',
+                        switch (_selectedStatus) {
+                          'pending' => 'Tidak ada pengajuan pending',
+                          'approved' => 'Belum ada yang disetujui',
+                          'rejected' => 'Tidak ada pengajuan ditolak',
+                          _ => 'Belum ada pengajuan',
+                        },
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Pengajuan yang Anda buat akan tampil di sini',
+                        _selectedStatus == null
+                            ? 'Pengajuan yang Anda buat akan tampil di sini'
+                            : 'Coba pilih filter lain',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -100,10 +106,14 @@ class _HistoryTabState extends ConsumerState<HistoryTab> {
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.all(16),
                   itemCount: requests.length,
-                  separatorBuilder: (context, index) => const SizedBox(height: 12),
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(height: 12),
                   itemBuilder: (context, index) {
                     final request = requests[index];
-                    return _LeaveRequestCard(request: request);
+                    return StaggerItem(
+                      index: index,
+                      child: _LeaveRequestCard(request: request),
+                    );
                   },
                 ),
               );
@@ -132,7 +142,7 @@ class _HistoryTabState extends ConsumerState<HistoryTab> {
   Widget _buildFilterChip(String label, String? status) {
     final isSelected = _selectedStatus == status;
     final theme = Theme.of(context);
-    
+
     return FilterChip(
       label: Text(label),
       selected: isSelected,
@@ -190,7 +200,7 @@ class _LeaveRequestCard extends ConsumerWidget {
                   children: [
                     Text(
                       request.typeLabel,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     Text(
                       '${dateFormatter.format(request.startDate)} - ${dateFormatter.format(request.endDate)}',
@@ -318,7 +328,9 @@ class _LeaveRequestCard extends ConsumerWidget {
     );
 
     if (confirmed == true && context.mounted) {
-      await ref.read(leaveSubmissionProvider.notifier).cancelRequest(request.id);
+      await ref
+          .read(leaveSubmissionProvider.notifier)
+          .cancelRequest(request.id);
 
       final state = ref.read(leaveSubmissionProvider);
       if (context.mounted) {
@@ -332,10 +344,7 @@ class _LeaveRequestCard extends ConsumerWidget {
           error: (error, _) {
             final message = error.toString().replaceAll('Exception: ', '');
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(message),
-                backgroundColor: Colors.orange,
-              ),
+              SnackBar(content: Text(message), backgroundColor: Colors.orange),
             );
             ref.invalidate(leaveRequestsProvider);
           },

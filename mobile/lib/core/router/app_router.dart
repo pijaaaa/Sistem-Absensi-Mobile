@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile/core/providers/app_state_provider.dart';
@@ -13,7 +14,9 @@ import 'package:mobile/features/auth/presentation/screens/login_screen.dart';
 import 'package:mobile/features/auth/presentation/screens/device_registration_screen.dart';
 import 'package:mobile/features/design_showcase/design_showcase_screen.dart';
 import 'package:mobile/features/face/presentation/screens/enrollment_screen.dart';
+import 'package:mobile/features/home/presentation/screens/all_activity_screen.dart';
 import 'package:mobile/features/home/presentation/screens/home_screen.dart';
+import 'package:mobile/features/leave/presentation/screens/all_leave_requests_screen.dart';
 import 'package:mobile/features/leave/presentation/screens/leave_screen.dart';
 import 'package:mobile/features/more/presentation/screens/more_screen.dart';
 import 'package:mobile/features/notification/presentation/screens/notification_screen.dart';
@@ -86,11 +89,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
-          return Scaffold(
-            body: navigationShell,
-            bottomNavigationBar: AppNavigationBar(
-              currentIndex: navigationShell.currentIndex,
-              onDestinationSelected: (index) => navigationShell.goBranch(index),
+          return _DoubleBackToExit(
+            child: Scaffold(
+              body: navigationShell,
+              bottomNavigationBar: AppNavigationBar(
+                currentIndex: navigationShell.currentIndex,
+                onDestinationSelected: (index) =>
+                    navigationShell.goBranch(index),
+              ),
             ),
           );
         },
@@ -175,6 +181,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const NotificationScreen(),
       ),
       GoRoute(
+        path: '/activity',
+        builder: (context, state) => const AllActivityScreen(),
+      ),
+      GoRoute(
+        path: '/leave-requests',
+        builder: (context, state) => const AllLeaveRequestsScreen(),
+      ),
+      GoRoute(
         path: '/notification-preferences',
         builder: (context, state) => const NotificationPreferencesScreen(),
       ),
@@ -213,4 +227,49 @@ class _AppStateRefreshStream extends ChangeNotifier {
   }
 
   AppState get currentState => _currentState;
+}
+
+/// Di halaman utama (tab bawah), back pertama hanya menampilkan pesan;
+/// back kedua dalam 2 detik baru menutup aplikasi. Halaman yang di-push di atas
+/// tab tetap kembali seperti biasa karena Navigator-nya yang menangani back.
+class _DoubleBackToExit extends StatefulWidget {
+  final Widget child;
+
+  const _DoubleBackToExit({required this.child});
+
+  @override
+  State<_DoubleBackToExit> createState() => _DoubleBackToExitState();
+}
+
+class _DoubleBackToExitState extends State<_DoubleBackToExit> {
+  DateTime? _lastBack;
+
+  void _onBack() {
+    final now = DateTime.now();
+    if (_lastBack != null &&
+        now.difference(_lastBack!) < const Duration(seconds: 2)) {
+      SystemNavigator.pop();
+      return;
+    }
+    _lastBack = now;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('Tekan kembali sekali lagi untuk keluar'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _onBack();
+      },
+      child: widget.child,
+    );
+  }
 }

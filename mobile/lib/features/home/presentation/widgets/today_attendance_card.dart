@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:mobile/core/widgets/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile/core/theme/app_colors.dart';
@@ -20,7 +22,8 @@ class TodayAttendanceCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final summaryAsync = ref.watch(todaySummaryProvider);
-    final pendingTypes = ref.watch(pendingOfflineTypesProvider).valueOrNull ?? <bool>{};
+    final pendingTypes =
+        ref.watch(pendingOfflineTypesProvider).valueOrNull ?? <bool>{};
 
     return AppCard(
       child: summaryAsync.when(
@@ -52,9 +55,12 @@ class TodayAttendanceCard extends ConsumerWidget {
             statusText = 'Sudah Pulang';
             statusType = StatusType.present;
           } else if (isCheckedIn) {
-            if (today?.isLate == true) {
+            // Toleransi (level hijau) tidak dihitung telat, sama seperti backend.
+            if (today?.isLate == true && today?.lateLevel != 'green') {
               statusText = 'Telat ${today?.lateMinutes ?? 0} mnt';
-              statusType = StatusType.lateYellow;
+              statusType = today?.lateLevel == 'red'
+                  ? StatusType.lateRed
+                  : StatusType.lateYellow;
             } else {
               statusText = 'Sudah Masuk';
               statusType = StatusType.present;
@@ -85,7 +91,7 @@ class TodayAttendanceCard extends ConsumerWidget {
                   Text(
                     'Absen Hari Ini',
                     style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   StatusChip(label: statusText, type: statusType),
@@ -148,10 +154,10 @@ class TodayAttendanceCard extends ConsumerWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          '${summary.totalPresent}',
+                        AnimatedCount(
+                          value: '${summary.totalPresent}',
                           style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             height: 1.0,
                           ),
                         ),
@@ -193,8 +199,9 @@ class TodayAttendanceCard extends ConsumerWidget {
           children: [
             Text(
               'Status server tidak tersedia — menampilkan antrean offline',
-              style:
-                  theme.textTheme.bodyMedium?.copyWith(color: AppColors.error),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: AppColors.error,
+              ),
             ),
             const SizedBox(height: AppTheme.spacingMD),
             _AttendanceActions(
@@ -234,22 +241,34 @@ class _AttendanceActions extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: FilledButton.icon(
-            onPressed: isCheckedIn
-                ? null
-                : () => context.push('/attendance-flow?isCheckIn=true'),
-            icon: const Icon(Icons.login_rounded, size: 18),
-            label: Text(isCheckedIn ? 'Sudah Masuk' : 'Masuk'),
+          child: Pressable(
+            onTap: isCheckedIn ? null : () {},
+            child: FilledButton.icon(
+              onPressed: isCheckedIn
+                  ? null
+                  : () {
+                      HapticFeedback.mediumImpact();
+                      context.push('/attendance-flow?isCheckIn=true');
+                    },
+              icon: const Icon(Icons.login_rounded, size: 18),
+              label: Text(isCheckedIn ? 'Sudah Masuk' : 'Masuk'),
+            ),
           ),
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: OutlinedButton.icon(
-            onPressed: isCheckedOut
-                ? null
-                : () => context.push('/attendance-flow?isCheckIn=false'),
-            icon: const Icon(Icons.logout_rounded, size: 18),
-            label: Text(isCheckedOut ? 'Sudah Pulang' : 'Pulang'),
+          child: Pressable(
+            onTap: isCheckedOut ? null : () {},
+            child: OutlinedButton.icon(
+              onPressed: isCheckedOut
+                  ? null
+                  : () {
+                      HapticFeedback.mediumImpact();
+                      context.push('/attendance-flow?isCheckIn=false');
+                    },
+              icon: const Icon(Icons.logout_rounded, size: 18),
+              label: Text(isCheckedOut ? 'Sudah Pulang' : 'Pulang'),
+            ),
           ),
         ),
       ],
@@ -271,6 +290,10 @@ class _TimeBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Hijau brand terlalu gelap di atas kartu mode gelap.
+    final color = theme.brightness == Brightness.dark && accent == AppColors.primary
+        ? AppColors.primaryMuted
+        : accent;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -281,12 +304,29 @@ class _TimeBlock extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 2),
-        Text(
-          value ?? '--:--',
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: value == null ? theme.colorScheme.onSurfaceVariant : accent,
-            letterSpacing: 0.5,
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 350),
+          transitionBuilder: (child, anim) => FadeTransition(
+            opacity: anim,
+            child: SlideTransition(
+              position: Tween(
+                begin: const Offset(0, 0.3),
+                end: Offset.zero,
+              ).animate(anim),
+              child: child,
+            ),
+          ),
+          child: Text(
+            value ?? '--:--',
+            key: ValueKey(value),
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: value == null
+                  ? theme.colorScheme.onSurfaceVariant
+                  : color,
+              letterSpacing: 0.5,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ),
       ],

@@ -59,9 +59,12 @@ class SummaryController extends Controller
             return response()->json(['success' => false, 'message' => 'Profil karyawan tidak ditemukan.', 'errors' => (object) []], 422);
         }
 
+        $request->validate(['limit' => ['nullable', 'integer', 'min:1', 'max:366']]);
+        $limit = $request->integer('limit', 10);
+
         $attendances = $employee->attendances()
             ->orderBy('date', 'desc')
-            ->limit(10)
+            ->limit($limit)
             ->get();
 
         $items = [];
@@ -76,12 +79,12 @@ class SummaryController extends Controller
                 ];
             }
             if ($att->check_in_at) {
-                $isLate = ($att->late_minutes ?? 0) > 0;
+                $isLate = ($att->late_minutes ?? 0) > 0 && $att->late_level !== 'green';
                 $items[] = [
                     'date' => $att->date?->format('d M Y') ?? (is_string($att->date) ? $att->date : now()->format('d M Y')),
                     'status' => $isLate ? "Telat {$att->late_minutes}m" : 'Masuk',
                     'time' => $att->check_in_at?->format('H:i') ?? '',
-                    'type' => $isLate ? 'lateYellow' : 'present',
+                    'type' => ! $isLate ? 'present' : ($att->late_level === 'red' ? 'lateRed' : 'lateYellow'),
                     'is_checkout' => false,
                 ];
             }

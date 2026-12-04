@@ -139,14 +139,24 @@ final recentActivityProvider = FutureProvider<List<RecentActivityItem>>((
   ref,
 ) async {
   final dataSource = ref.watch(attendanceDataSourceProvider);
-  final rawLogs = await dataSource.fetchLogs();
+  return _toActivityItems(await dataSource.fetchLogs());
+});
 
+/// Semua aktivitas (hingga 1 tahun) untuk halaman "Lihat Semua".
+final allActivityProvider =
+    FutureProvider.autoDispose<List<RecentActivityItem>>((ref) async {
+  final dataSource = ref.watch(attendanceDataSourceProvider);
+  return _toActivityItems(await dataSource.fetchLogs(limit: 366));
+});
+
+List<RecentActivityItem> _toActivityItems(List<Map<String, dynamic>> rawLogs) {
   return rawLogs.map((item) {
     final typeStr = item['type'] ?? 'present';
-    StatusType statusType = StatusType.present;
-    if (typeStr == 'lateYellow' || typeStr.toString().contains('Telat')) {
-      statusType = StatusType.lateYellow;
-    }
+    final statusType = switch (typeStr) {
+      'lateRed' => StatusType.lateRed,
+      'lateYellow' => StatusType.lateYellow,
+      _ => StatusType.present,
+    };
 
     final isCheckout = item['is_checkout'] == true;
     return RecentActivityItem(
@@ -158,7 +168,7 @@ final recentActivityProvider = FutureProvider<List<RecentActivityItem>>((
       isCheckedOut: isCheckout,
     );
   }).toList();
-});
+}
 
 final myRequestsProvider = Provider<List<LeaveRequestModel>>((ref) {
   final requestsAsync = ref.watch(leaveRequestsProvider(LeaveRequestsParams()));

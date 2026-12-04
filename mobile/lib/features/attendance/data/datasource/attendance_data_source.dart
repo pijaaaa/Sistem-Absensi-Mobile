@@ -75,9 +75,12 @@ class AttendanceDataSource {
     }
   }
 
-  Future<List<Map<String, dynamic>>> fetchLogs() async {
+  Future<List<Map<String, dynamic>>> fetchLogs({int? limit}) async {
     try {
-      final response = await dio.get('/attendance/logs');
+      final response = await dio.get(
+        '/attendance/logs',
+        queryParameters: {'limit': ?limit},
+      );
       final data = response.data;
       if (data is Map<String, dynamic> && data['data'] is List) {
         return (data['data'] as List).map((e) => e as Map<String, dynamic>).toList();

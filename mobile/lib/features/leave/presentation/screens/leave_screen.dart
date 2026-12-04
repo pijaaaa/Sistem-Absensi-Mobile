@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile/core/widgets/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile/core/theme/app_colors.dart';
 import 'package:mobile/core/widgets/app_button.dart';
@@ -19,7 +20,11 @@ class LeaveScreen extends ConsumerStatefulWidget {
 class _LeaveScreenState extends ConsumerState<LeaveScreen> {
   @override
   Widget build(BuildContext context) {
-    final balanceAsync = ref.watch(leaveBalanceProvider);
+    // Badge Riwayat = jumlah pengajuan yang masih menunggu keputusan
+    // (sebelumnya menampilkan sisa cuti, sehingga tidak cocok dengan isi daftar).
+    final pendingAsync = ref.watch(
+      leaveRequestsProvider(LeaveRequestsParams(status: 'pending')),
+    );
 
     return DefaultTabController(
       length: 2,
@@ -34,8 +39,8 @@ class _LeaveScreenState extends ConsumerState<LeaveScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     const Text('Riwayat'),
-                    balanceAsync.when(
-                      data: (balance) => balance.remaining > 0
+                    pendingAsync.when(
+                      data: (pending) => pending.isNotEmpty
                           ? Padding(
                               padding: const EdgeInsets.only(left: 8.0),
                               child: Container(
@@ -48,10 +53,10 @@ class _LeaveScreenState extends ConsumerState<LeaveScreen> {
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(
-                                  '${balance.remaining}',
+                                  '${pending.length}',
                                   style: const TextStyle(
                                     fontSize: 10,
-                                    fontWeight: FontWeight.bold,
+                                    fontWeight: FontWeight.w600,
                                     color: Colors.white,
                                   ),
                                 ),
@@ -135,7 +140,7 @@ class _FormTabState extends ConsumerState<_FormTab> {
                     borderRadius: BorderRadius.circular(20),
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.primary.withValues(alpha: 0.28),
+                        color: Colors.black.withValues(alpha: 0.12),
                         blurRadius: 20,
                         offset: const Offset(0, 8),
                       ),
@@ -157,11 +162,17 @@ class _FormTabState extends ConsumerState<_FormTab> {
                                 ),
                               ),
                               const SizedBox(height: 4),
-                              Text(
-                                '${balance.remaining} hari',
+                              AnimatedCount(
+                                value: '${balance.remaining}',
                                 style: theme.textTheme.headlineSmall?.copyWith(
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w600,
                                   color: Colors.white,
+                                ),
+                              ),
+                              Text(
+                                'hari tersisa',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: Colors.white.withValues(alpha: 0.75),
                                 ),
                               ),
                             ],
@@ -183,12 +194,17 @@ class _FormTabState extends ConsumerState<_FormTab> {
                       const SizedBox(height: 16),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(999),
-                        child: LinearProgressIndicator(
-                          value: usedRatio,
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween(begin: 0, end: usedRatio),
+                          duration: const Duration(milliseconds: 800),
+                          curve: Curves.easeOutCubic,
+                          builder: (context, v, _) => LinearProgressIndicator(
+                          value: v,
                           minHeight: 6,
                           backgroundColor:
                               Colors.white.withValues(alpha: 0.20),
                           color: AppColors.accent,
+                        ),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -220,7 +236,7 @@ class _FormTabState extends ConsumerState<_FormTab> {
 
             Text(
               'Jenis Pengajuan',
-              style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+              style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
             Wrap(
@@ -286,7 +302,7 @@ class _FormTabState extends ConsumerState<_FormTab> {
                 children: [
                   Text(
                     'Lampiran (Opsional)',
-                    style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                    style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
@@ -314,7 +330,7 @@ class _FormTabState extends ConsumerState<_FormTab> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Ringkasan',
-                        style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                        style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 8),
                     _buildInfoRow(context, 'Jenis', _getTypeLabel()),
                     _buildInfoRow(
@@ -374,7 +390,7 @@ class _FormTabState extends ConsumerState<_FormTab> {
       selectedColor: theme.colorScheme.primary.withValues(alpha: 0.2),
       labelStyle: TextStyle(
         color: isSelected ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,
-        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+        fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
       ),
       backgroundColor: Colors.transparent,
       shape: RoundedRectangleBorder(

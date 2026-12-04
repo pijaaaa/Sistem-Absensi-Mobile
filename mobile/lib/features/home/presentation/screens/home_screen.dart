@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:mobile/core/constants/storage_keys.dart';
 import 'package:mobile/core/network/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +12,7 @@ import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/core/widgets/app_avatar.dart';
 import 'package:mobile/core/widgets/app_card.dart';
 import 'package:mobile/core/widgets/gradient_header.dart';
+import 'package:mobile/core/widgets/motion.dart';
 import 'package:mobile/core/models/leave_models.dart';
 import 'package:mobile/core/widgets/section_header.dart';
 import 'package:mobile/core/widgets/skeleton_loader.dart';
@@ -23,6 +25,7 @@ import 'package:mobile/features/auth/presentation/providers/auth_providers.dart'
 import 'package:mobile/features/attendance/presentation/providers/summary_providers.dart';
 import 'package:mobile/features/attendance/presentation/widgets/offline_sync_badge.dart';
 import 'package:mobile/features/home/presentation/providers/home_providers.dart';
+import 'package:mobile/features/home/presentation/widgets/activity_tile.dart';
 import 'package:mobile/features/home/presentation/widgets/team_stats_section.dart';
 import 'package:mobile/features/home/presentation/widgets/today_attendance_card.dart';
 import 'package:mobile/features/leave/presentation/providers/leave_providers.dart';
@@ -36,18 +39,18 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  late Timer _clockTimer;
-  DateTime _now = DateTime.now();
+  /// True setelah beranda di-scroll; hanya saat itu strip status bar tampil.
+  final _scrolled = ValueNotifier(false);
+
+  @override
+  void dispose() {
+    _scrolled.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
-    _clockTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      setState(() {
-        _now = DateTime.now();
-      });
-    });
-
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _setupPushCallbacks();
     });
@@ -103,11 +106,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
-  @override
-  void dispose() {
-    _clockTimer.cancel();
-    super.dispose();
-  }
+  /// Tiap bagian beranda muncul berurutan (60 ms jaraknya), dengan jarak antar bagian.
+  List<Widget> _staggered(List<Widget> sections) => [
+    for (var i = 0; i < sections.length; i++) ...[
+      if (i > 0)
+        SizedBox(height: i == 1 ? AppTheme.spacingMD : AppTheme.spacingLG),
+      FadeSlideIn(
+        delay: Duration(milliseconds: 60 * i),
+        child: sections[i],
+      ),
+    ],
+  ];
 
   String _greeting(int hour) {
     if (hour < 5) return 'Selamat Malam';
@@ -143,78 +152,114 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final isManager = authState.user?.role == 'manager_department';
     final homeInitAsync = ref.watch(homeInitProvider);
 
-    return Scaffold(
-      body: homeInitAsync.when(
-        data: (_) => RefreshIndicator(
-          onRefresh: () async {
-            final now = DateTime.now();
-            ref.invalidate(homeInitProvider);
-            ref.invalidate(homeDataProvider);
-            ref.invalidate(todaySummaryProvider);
-            ref.invalidate(
-              monthlySummaryProvider(
-                MonthYearParams(year: now.year, month: now.month),
-              ),
-            );
-            ref.invalidate(recentActivityProvider);
-            ref.invalidate(leaveBalanceProvider);
-            if (isManager) ref.invalidate(teamStatsProvider);
-          },
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              _buildHeader(theme, isDark, authState, isManager),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppTheme.spacingMD,
-                    AppTheme.spacingMD,
-                    AppTheme.spacingMD,
-                    AppTheme.spacingXL,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const OfflineSyncBadge(),
-                      const SizedBox(height: AppTheme.spacingMD),
-                      TodayAttendanceCard(isManager: isManager),
-                      const SizedBox(height: AppTheme.spacingLG),
-                      _buildSummaryStats(context, isManager),
-                      const SizedBox(height: AppTheme.spacingLG),
-                      if (isManager) ...[
-                        const TeamStatsSection(),
-                        const SizedBox(height: AppTheme.spacingLG),
-                        _buildMonitoringCard(context),
-                        const SizedBox(height: AppTheme.spacingLG),
-                      ],
-                      _buildManagerApprovalCard(context),
-                      const SizedBox(height: AppTheme.spacingLG),
-                      SectionHeader(
-                        title: 'Aktivitas Terakhir',
-                        actionLabel: 'Lihat Semua',
-                        onAction: () => context.go('/history'),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // Header hijau di bawah status bar: ikon status bar harus terang.
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        body: homeInitAsync.when(
+          data: (_) => Stack(
+            children: [
+              NotificationListener<ScrollUpdateNotification>(
+                onNotification: (n) {
+                  if (n.depth == 0) _scrolled.value = n.metrics.pixels > 8;
+                  return false;
+                },
+                child: RefreshIndicator(
+                  onRefresh: () async {
+                    final now = DateTime.now();
+                    ref.invalidate(homeInitProvider);
+                    ref.invalidate(homeDataProvider);
+                    ref.invalidate(todaySummaryProvider);
+                    ref.invalidate(
+                      monthlySummaryProvider(
+                        MonthYearParams(year: now.year, month: now.month),
                       ),
-                      const SizedBox(height: AppTheme.spacingSM),
-                      _buildRecentActivity(context),
-                      const SizedBox(height: AppTheme.spacingLG),
-                      SectionHeader(
-                        title: 'Pengajuan Saya',
-                        actionLabel: 'Lihat Semua',
-                        onAction: () => context.go('/leave'),
+                    );
+                    ref.invalidate(recentActivityProvider);
+                    ref.invalidate(leaveBalanceProvider);
+                    if (isManager) ref.invalidate(teamStatsProvider);
+                  },
+                  child: CustomScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: [
+                      _buildHeader(theme, isDark, authState, isManager),
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppTheme.spacingMD,
+                            AppTheme.spacingMD,
+                            AppTheme.spacingMD,
+                            AppTheme.spacingXL,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: _staggered([
+                              const OfflineSyncBadge(),
+                              TodayAttendanceCard(isManager: isManager),
+                              _buildSummaryStats(context, isManager),
+                              if (isManager) ...[
+                                const TeamStatsSection(),
+                                _buildMonitoringCard(context),
+                              ],
+                              _buildManagerApprovalCard(context),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  SectionHeader(
+                                    title: 'Aktivitas Terakhir',
+                                    actionLabel: 'Lihat Semua',
+                                    onAction: () => context.push('/activity'),
+                                  ),
+                                  const SizedBox(height: AppTheme.spacingSM),
+                                  _buildRecentActivity(context),
+                                ],
+                              ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  SectionHeader(
+                                    title: 'Pengajuan Saya',
+                                    actionLabel: 'Lihat Semua',
+                                    onAction: () =>
+                                        context.push('/leave-requests'),
+                                  ),
+                                  const SizedBox(height: AppTheme.spacingSM),
+                                  _buildMyRequests(context),
+                                ],
+                              ),
+                            ]),
+                          ),
+                        ),
                       ),
-                      const SizedBox(height: AppTheme.spacingSM),
-                      _buildMyRequests(context),
                     ],
+                  ),
+                ),
+              ),
+              // Saat di-scroll, konten tidak boleh tampil di bawah jam/ikon status bar.
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: MediaQuery.paddingOf(context).top,
+                child: IgnorePointer(
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: _scrolled,
+                    builder: (context, scrolled, child) => AnimatedOpacity(
+                      opacity: scrolled ? 1 : 0,
+                      duration: const Duration(milliseconds: 150),
+                      child: child,
+                    ),
+                    child: const ColoredBox(color: AppColors.primaryDark),
                   ),
                 ),
               ),
             ],
           ),
-        ),
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => ErrorState(
-          message: 'Gagal memuat data home. Silakan coba lagi.',
-          onRetry: () => ref.invalidate(homeInitProvider),
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) => ErrorState(
+            message: 'Gagal memuat data home. Silakan coba lagi.',
+            onRetry: () => ref.invalidate(homeInitProvider),
+          ),
         ),
       ),
     );
@@ -226,16 +271,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     dynamic authState,
     bool isManager,
   ) {
-    final hour = _now.hour;
-    final greeting = _greeting(hour);
+    final now = DateTime.now();
+    final greeting = _greeting(now.hour);
     final userName = authState.user?.name ?? 'Pengguna';
-    final department = authState.employee?.departmentId != null
-        ? 'Department #${authState.employee!.departmentId}'
-        : 'PT Bumi Siak Pusako';
+    final department =
+        authState.employee?.departmentName ?? 'PT Bumi Siak Pusako';
 
     return SliverToBoxAdapter(
       child: GradientHeader(
-        height: 212,
+        height: MediaQuery.paddingOf(context).top + 150,
         child: SafeArea(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -264,7 +308,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           userName,
                           style: theme.textTheme.headlineSmall?.copyWith(
                             color: Colors.white,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             height: 1.2,
                           ),
                         ),
@@ -288,7 +332,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    '${_now.day} ${_monthName(_now.month)} ${_now.year}',
+                    '${now.day} ${_monthName(now.month)} ${now.year}',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: Colors.white.withValues(alpha: 0.9),
                     ),
@@ -311,12 +355,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           color: Colors.white70,
                         ),
                         const SizedBox(width: 6),
-                        Text(
-                          '${_now.hour.toString().padLeft(2, '0')}:${_now.minute.toString().padLeft(2, '0')}:${_now.second.toString().padLeft(2, '0')} WIB',
+                        _LiveClock(
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: Colors.white,
                             fontWeight: FontWeight.w600,
                             letterSpacing: 0.5,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       ],
@@ -445,7 +489,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           Text(
                             'Approval',
                             style: Theme.of(context).textTheme.titleMedium
-                                ?.copyWith(fontWeight: FontWeight.w700),
+                                ?.copyWith(fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(height: 2),
                           Text(
@@ -495,78 +539,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               );
             }
+            // Beranda hanya 5 aktivitas terbaru; sisanya di "Lihat Semua".
+            final latest = items.take(5).toList();
             return AppCard(
               padding: EdgeInsets.zero,
               child: Column(
-                children: items.asMap().entries.map((entry) {
-                  final item = entry.value;
-                  final isLast = entry.key == items.length - 1;
-                  return Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.all(AppTheme.spacingMD),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 40,
-                              height: 40,
-                              decoration: BoxDecoration(
-                                color: AppColors.primary.withValues(alpha: 0.1),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                item.isCheckedOut
-                                    ? Icons.logout_rounded
-                                    : Icons.login_rounded,
-                                color: AppColors.primary,
-                                size: 20,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    item.status,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodyMedium
-                                        ?.copyWith(fontWeight: FontWeight.w600),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    '${item.date} • ${item.time}',
-                                    style: Theme.of(context).textTheme.bodySmall
-                                        ?.copyWith(
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .onSurfaceVariant,
-                                        ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            StatusChip(
-                              label: item.status,
-                              type: item.type,
-                              outline: true,
-                              showDot: false,
-                            ),
-                          ],
-                        ),
+                children: [
+                  for (var i = 0; i < latest.length; i++) ...[
+                    ActivityTile(item: latest[i]),
+                    if (i < latest.length - 1)
+                      Divider(
+                        height: 1,
+                        indent: AppTheme.spacingMD,
+                        endIndent: AppTheme.spacingMD,
+                        color: Theme.of(context).dividerColor
+                            .withValues(alpha: 0.5),
                       ),
-                      if (!isLast)
-                        Divider(
-                          height: 1,
-                          indent: AppTheme.spacingMD,
-                          endIndent: AppTheme.spacingMD,
-                          color: Theme.of(context).dividerColor
-                              .withValues(alpha: 0.5),
-                        ),
-                    ],
-                  );
-                }).toList(),
+                  ],
+                ],
               ),
             );
           },
@@ -721,7 +711,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 Text(
                   'Monitoring Kehadiran',
                   style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -790,7 +780,7 @@ class _NotificationIconButton extends StatelessWidget {
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 8,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -802,4 +792,42 @@ class _NotificationIconButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Jam berdetik di header; hanya widget ini yang dibangun ulang tiap detik.
+class _LiveClock extends StatefulWidget {
+  final TextStyle? style;
+
+  const _LiveClock({this.style});
+
+  @override
+  State<_LiveClock> createState() => _LiveClockState();
+}
+
+class _LiveClockState extends State<_LiveClock> {
+  late final Timer _timer;
+  DateTime _now = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => setState(() => _now = DateTime.now()),
+    );
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  String _two(int v) => v.toString().padLeft(2, '0');
+
+  @override
+  Widget build(BuildContext context) => Text(
+    '${_two(_now.hour)}:${_two(_now.minute)}:${_two(_now.second)} WIB',
+    style: widget.style,
+  );
 }

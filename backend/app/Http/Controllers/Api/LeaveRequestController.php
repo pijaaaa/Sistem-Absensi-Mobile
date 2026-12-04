@@ -59,7 +59,16 @@ class LeaveRequestController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $requests = $request->user()->employee?->leaveRequests()->latest()->get() ?? collect();
+        $filters = $request->validate([
+            'status' => ['nullable', 'in:pending,approved,rejected'],
+            'type' => ['nullable', 'in:cuti,sakit,izin,dinas'],
+        ]);
+
+        $requests = $request->user()->employee?->leaveRequests()
+            ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
+            ->when($filters['type'] ?? null, fn ($q, $type) => $q->where('type', $type))
+            ->latest()
+            ->get() ?? collect();
 
         return response()->json([
             'success' => true,

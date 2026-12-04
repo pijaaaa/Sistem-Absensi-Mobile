@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:mobile/core/widgets/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -351,7 +352,7 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
               ),
           ],
         ),
-        body: ListView(
+        body: FadeSlideIn(child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
           children: [
             Center(
@@ -367,7 +368,7 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.28),
+                      color: Colors.black.withValues(alpha: 0.12),
                       blurRadius: 22,
                       offset: const Offset(0, 10),
                     ),
@@ -384,7 +385,7 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
             Text(
               'Pendaftaran Wajah',
               style: theme.textTheme.headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.bold),
+                  ?.copyWith(fontWeight: FontWeight.w600),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
@@ -480,7 +481,7 @@ class _EnrollmentScreenState extends ConsumerState<EnrollmentScreen> {
               ),
             ],
           ],
-        ),
+        )),
       ),
     );
   }

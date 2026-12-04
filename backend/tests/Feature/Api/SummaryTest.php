@@ -112,4 +112,36 @@ class SummaryTest extends TestCase
         $nov = $this->actingAs($user, 'sanctum')->getJson('/api/attendance/summary?year=2026&month=11')->assertOk()->json('data');
         $this->assertSame(2, $nov['cuti']);
     }
+
+    public function test_calendar_carries_lateness_and_logs_limit(): void
+    {
+        $user = $this->makeEmployeeUser('karyawan', $this->deptA);
+        $eid = $user->employee->id;
+        foreach (range(1, 12) as $d) {
+            Attendance::create(['employee_id' => $eid, 'date' => sprintf('2026-10-%02d', $d), 'check_in_at' => now(), 'late_minutes' => 30, 'late_level' => 'red']);
+        }
+
+        $calendar = $this->actingAs($user, 'sanctum')->getJson('/api/attendance/summary?year=2026&month=10')->json('data.calendar');
+        $day = collect($calendar)->firstWhere('date', '2026-10-01');
+        $this->assertSame(30, $day['late_minutes']);
+        $this->assertSame('red', $day['late_level']);
+
+        $logs = fn (string $q) => count($this->actingAs($user, 'sanctum')->getJson('/api/attendance/logs'.$q)->assertOk()->json('data'));
+        $this->assertSame(10, $logs(''));        // default: 10 hari terakhir (check-in saja di sini)
+        $this->assertSame(12, $logs('?limit=50'));
+        $this->actingAs($user, 'sanctum')->getJson('/api/attendance/logs?limit=0')->assertStatus(422);
+    }
+
+    public function test_logs_type_follows_late_level(): void
+    {
+        $user = $this->makeEmployeeUser('karyawan', $this->deptA);
+        $eid = $user->employee->id;
+        Attendance::create(['employee_id' => $eid, 'date' => '2026-10-15', 'check_in_at' => now(), 'late_minutes' => 3, 'late_level' => 'green']);
+        Attendance::create(['employee_id' => $eid, 'date' => '2026-10-16', 'check_in_at' => now(), 'late_minutes' => 12, 'late_level' => 'yellow']);
+        Attendance::create(['employee_id' => $eid, 'date' => '2026-10-17', 'check_in_at' => now(), 'late_minutes' => 90, 'late_level' => 'red']);
+
+        $types = collect($this->actingAs($user, 'sanctum')->getJson('/api/attendance/logs')->json('data'))->pluck('type')->all();
+
+        $this->assertSame(['lateRed', 'lateYellow', 'present'], $types);
+    }
 }

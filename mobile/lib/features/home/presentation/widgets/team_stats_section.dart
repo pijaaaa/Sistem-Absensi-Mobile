@@ -35,7 +35,7 @@ class TeamStatsSection extends ConsumerWidget {
                       Text(
                         'Ringkasan Tim',
                         style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       Text(
@@ -59,7 +59,7 @@ class TeamStatsSection extends ConsumerWidget {
                             Text(
                               '${stats.presentToday}',
                               style: theme.textTheme.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                                 height: 1.0,
                               ),
                             ),
@@ -118,7 +118,7 @@ class TeamStatsSection extends ConsumerWidget {
                     Text(
                       'Karyawan Telat',
                       style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: AppTheme.spacingSM),

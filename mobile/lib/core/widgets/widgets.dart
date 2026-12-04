@@ -10,6 +10,7 @@ export 'confirm_dialog.dart';
 export 'empty_state.dart';
 export 'error_state.dart';
 export 'gradient_header.dart';
+export 'motion.dart';
 export 'section_header.dart';
 export 'section_title.dart';
 export 'skeleton_loader.dart';

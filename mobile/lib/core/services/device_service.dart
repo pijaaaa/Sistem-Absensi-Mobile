@@ -26,19 +26,29 @@ class DeviceService {
     return uid;
   }
 
+  /// Banyak model sudah diawali merek (manufacturer "TECNO", model
+  /// "TECNO LJ7"), jadi gabungan keduanya menggandakan merek. Buang duplikatnya.
+  static String cleanName(String name) {
+    final words = name.trim().split(RegExp(r'\s+'));
+    if (words.length > 1 && words[0].toLowerCase() == words[1].toLowerCase()) {
+      words.removeAt(0);
+    }
+    return words.join(' ');
+  }
+
   /// Get device name (model + manufacturer)
   Future<String> getDeviceName() async {
     String? cached = await _storage.read(key: _deviceNameKey);
     
     if (cached != null && cached.isNotEmpty) {
-      return cached;
+      return cleanName(cached);
     }
 
     String name = 'Unknown Device';
     
     try {
       final androidInfo = await _deviceInfo.androidInfo;
-      name = '${androidInfo.manufacturer} ${androidInfo.model}';
+      name = cleanName('${androidInfo.manufacturer} ${androidInfo.model}');
       await _storage.write(key: _deviceNameKey, value: name);
     } catch (e) {
       // Fallback if info not available

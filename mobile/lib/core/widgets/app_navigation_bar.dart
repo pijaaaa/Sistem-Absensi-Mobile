@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile/core/models/menu_item_model.dart';
 import 'package:mobile/core/theme/app_colors.dart';
@@ -14,13 +15,14 @@ class AppNavigationBar extends ConsumerWidget {
     this.onDestinationSelected,
   });
 
-  static const _iconMap = <String, IconData>{
-    'home': Icons.home,
-    'history': Icons.history,
-    'leave': Icons.calendar_today,
-    'profile': Icons.person,
-    'approval': Icons.check_circle,
-    'more': Icons.menu,
+  /// Ikon outline saat tidak aktif, versi terisi saat aktif.
+  static const _iconMap = <String, (IconData, IconData)>{
+    'home': (Icons.home_outlined, Icons.home_rounded),
+    'history': (Icons.history_outlined, Icons.history_rounded),
+    'leave': (Icons.event_note_outlined, Icons.event_note_rounded),
+    'profile': (Icons.person_outline_rounded, Icons.person_rounded),
+    'approval': (Icons.fact_check_outlined, Icons.fact_check_rounded),
+    'more': (Icons.grid_view_outlined, Icons.grid_view_rounded),
   };
 
   static const _branchRoutes = <String>[
@@ -71,14 +73,18 @@ class AppNavigationBar extends ConsumerWidget {
       onDestinationSelected: (index) {
         final branchIndex = _branchIndexForDestination(destinations, index);
         if (branchIndex == null || branchIndex == currentIndex) return;
+        HapticFeedback.selectionClick();
         onDestinationSelected?.call(branchIndex);
       },
       indicatorColor: _getIndicatorColor(context),
       destinations: destinations.map((item) {
-        final icon =
-            _iconMap[item.featureKey] ?? _iconMap[item.icon] ?? Icons.widgets;
+        final icons =
+            _iconMap[item.featureKey] ??
+            _iconMap[item.icon] ??
+            (Icons.widgets_outlined, Icons.widgets_rounded);
         return NavigationDestination(
-          icon: Icon(icon, size: 22),
+          icon: Icon(icons.$1, size: 22),
+          selectedIcon: Icon(icons.$2, size: 24),
           label: item.label,
           tooltip: item.label,
         );

@@ -10,7 +10,7 @@ class AppColors {
   static const accentSoft = Color(0xFFFFF3D1);     // Tint emas untuk chip
 
   // === LIGHT MODE ===
-  static const lightBackground = Color(0xFFF6F7F5);
+  static const lightBackground = Color(0xFFEEF2EF);
   static const lightSurface = Color(0xFFFFFFFF);
   static const lightSurfaceMuted = Color(0xFFF1F3F1);
   static const lightTextPrimary = Color(0xFF0B1330);      // Navy gelap

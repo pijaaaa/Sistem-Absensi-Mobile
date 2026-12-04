@@ -52,7 +52,7 @@ class AppAvatar extends StatelessWidget {
               _initials,
               style: TextStyle(
                 color: fg,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 fontSize: size * 0.36,
               ),
             ),
