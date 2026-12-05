@@ -1,5 +1,8 @@
 @php
-    $sidebar = app(\App\Support\Access\MenuService::class)->forRole(auth()->user()->role, 'web');
+    $sidebar = app(\App\Support\Access\MenuService::class)->groupedForRole(auth()->user()->role);
+    $pending = \App\Support\PendingCounts::web();
+    $isActive = fn ($menu) => request()->routeIs(\Illuminate\Support\Str::beforeLast($menu->route_or_feature_key, '.').'*')
+        || request()->routeIs($menu->route_or_feature_key);
 @endphp
 @extends('layouts.app')
 
@@ -22,18 +25,38 @@
                 <x-icon name="x" />
             </button>
         </div>
-        <nav class="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-6 pt-2">
-            @foreach ($sidebar as $menu)
-                @php($href = \Illuminate\Support\Facades\Route::has($menu->route_or_feature_key) ? route($menu->route_or_feature_key) : '#')
-                @php($active = request()->routeIs(\Illuminate\Support\Str::beforeLast($menu->route_or_feature_key, '.').'*') || request()->routeIs($menu->route_or_feature_key))
-                <a href="{{ $href }}" @if ($active) aria-current="page" @endif
-                    class="group relative flex h-10 items-center gap-3 rounded-lg px-3 text-sm transition-all duration-200 {{ $active ? 'bg-white/12 font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]' : 'text-white/70 hover:bg-white/8 hover:text-white hover:translate-x-0.5' }}">
-                    @if ($active)
-                        <span class="absolute inset-y-2.5 -left-3 w-1 rounded-r-full bg-secondary"></span>
-                    @endif
-                    <x-icon :name="$menu->icon ?? 'list'" class="transition-colors {{ $active ? 'text-secondary' : 'text-white/55 group-hover:text-white' }}" />
-                    <span class="truncate">{{ $menu->label }}</span>
-                </a>
+        <nav class="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-6 pt-2" aria-label="Menu utama">
+            @foreach ($sidebar as $group)
+                @if ($group['label'] === null)
+                    @foreach ($group['items'] as $menu)
+                        @include('layouts.partials.nav-item', ['menu' => $menu, 'active' => $isActive($menu), 'count' => $pending[$menu->module->key] ?? 0])
+                    @endforeach
+                @else
+                    @php
+                        $groupActive = $group['items']->contains(fn ($m) => $isActive($m));
+                        $groupCount = $group['items']->sum(fn ($m) => $pending[$m->module->key] ?? 0);
+                        $groupKey = \Illuminate\Support\Str::slug($group['label']);
+                    @endphp
+                    {{-- Grup dropdown: terbuka bila berisi halaman aktif, selain itu ingat pilihan terakhir. --}}
+                    <div x-data="{ open: {{ $groupActive ? 'true' : 'false' }} || localStorage.getItem('nav:{{ $groupKey }}') === '1' }"
+                        x-init="$watch('open', v => localStorage.setItem('nav:{{ $groupKey }}', v ? '1' : '0'))" class="pt-1">
+                        <button type="button" @click="open = !open" :aria-expanded="open"
+                            class="group flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm transition-colors {{ $groupActive ? 'text-white' : 'text-white/70 hover:bg-white/8 hover:text-white' }}">
+                            <x-icon :name="$group['icon'] ?? 'list'" class="{{ $groupActive ? 'text-secondary' : 'text-white/55 group-hover:text-white' }}" />
+                            <span class="flex-1 truncate text-left font-medium">{{ $group['label'] }}</span>
+                            @if ($groupCount > 0)
+                                <span x-show="!open" class="rounded-full bg-status-bad px-1.5 text-[11px] font-semibold tabular-nums text-white">{{ $groupCount }}</span>
+                            @endif
+                            <svg :class="open && 'rotate-90'" class="shrink-0 text-white/50 transition-transform duration-200" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                        </button>
+                        <div x-show="open" x-transition.opacity.duration.150ms @unless ($groupActive) x-cloak @endunless
+                            class="ml-[22px] space-y-0.5 border-l border-white/10 pl-3">
+                            @foreach ($group['items'] as $menu)
+                                @include('layouts.partials.nav-item', ['menu' => $menu, 'active' => $isActive($menu), 'count' => $pending[$menu->module->key] ?? 0, 'nested' => true])
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
             @endforeach
         </nav>
     </aside>

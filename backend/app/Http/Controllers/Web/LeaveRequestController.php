@@ -54,6 +54,8 @@ class LeaveRequestController extends Controller
         AuditLogger::record('leave.approved', $leaveRequest, null, ['status' => 'approved']);
         $this->notifyRequester($leaveRequest);
 
+        \App\Support\PendingCounts::flush();
+
         return back()->with('status', 'Pengajuan manager disetujui.');
     }
 
@@ -69,6 +71,8 @@ class LeaveRequestController extends Controller
         $this->service->reject($leaveRequest, auth()->id(), $data['rejection_reason']);
         AuditLogger::record('leave.rejected', $leaveRequest, null, ['status' => 'rejected']);
         $this->notifyRequester($leaveRequest);
+
+        \App\Support\PendingCounts::flush();
 
         return back()->with('status', 'Pengajuan manager ditolak.');
     }

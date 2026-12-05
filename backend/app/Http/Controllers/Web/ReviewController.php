@@ -88,6 +88,8 @@ class ReviewController extends Controller
 
         AuditLogger::record('review.marked', $attendance, $old, ['review_status' => $data['review_status']]);
 
+        \App\Support\PendingCounts::flush();
+
         return back()->with('status', 'Status review disimpan.');
     }
 }

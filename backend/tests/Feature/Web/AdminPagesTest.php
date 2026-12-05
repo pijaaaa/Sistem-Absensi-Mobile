@@ -171,6 +171,21 @@ class AdminPagesTest extends TestCase
         $this->get('/reports?from=2026-11-01&to=2026-11-30')->assertOk()->assertSee('Hari hadir')->assertSee('Budi Offline');
     }
 
+    public function test_sidebar_groups_and_pending_badge(): void
+    {
+        $manager = $this->makeEmployeeUser('manager_department', \App\Models\Department::create(['name' => 'Teknologi']));
+        \App\Models\LeaveRequest::create([
+            'employee_id' => $manager->employee->id, 'type' => 'cuti', 'status' => 'pending',
+            'start_date' => '2026-12-21', 'end_date' => '2026-12-21',
+        ]);
+
+        $html = $this->get('/employees')->assertOk()
+            ->assertSeeInOrder(['Kehadiran', 'Persetujuan', 'Data Master', 'Cuti &amp; Libur', 'Sistem'], false)
+            ->getContent();
+        // Menu Pengajuan di grup Persetujuan membawa badge jumlah yang menunggu.
+        $this->assertMatchesRegularExpression('/Pengajuan<\/span>\s*<span[^>]*title="1 menunggu"/', $html);
+    }
+
     public function test_sidebar_has_monitoring_and_no_duplicate_settings_pages(): void
     {
         $this->get('/dashboard')->assertOk()

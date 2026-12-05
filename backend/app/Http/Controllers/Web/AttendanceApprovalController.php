@@ -68,6 +68,8 @@ class AttendanceApprovalController extends Controller
             );
         }
 
+        \App\Support\PendingCounts::flush();
+
         return back()->with('status', $status === 'approved' ? 'Kehadiran disetujui.' : 'Kehadiran ditolak.');
     }
 }

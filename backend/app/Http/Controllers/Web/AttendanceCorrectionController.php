@@ -34,6 +34,8 @@ class AttendanceCorrectionController extends Controller
         $this->ensureManagerCorrection($correction);
         $this->corrections->approve($correction, auth()->id());
 
+        \App\Support\PendingCounts::flush();
+
         return back()->with('status', 'Koreksi absen disetujui.');
     }
 
@@ -44,6 +46,8 @@ class AttendanceCorrectionController extends Controller
         ]);
         $this->ensureManagerCorrection($correction);
         $this->corrections->reject($correction, auth()->id(), $data['rejection_reason']);
+
+        \App\Support\PendingCounts::flush();
 
         return back()->with('status', 'Koreksi absen ditolak.');
     }
