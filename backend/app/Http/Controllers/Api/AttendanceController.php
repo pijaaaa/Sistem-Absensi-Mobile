@@ -40,7 +40,7 @@ class AttendanceController extends Controller
             $this->notifier->sendMany(
                 $this->notifier->approversFor($employee),
                 'Approval kehadiran',
-                $employee->name.' absen dari device cadangan, menunggu approval.',
+                $employee->name.' absen dari perangkat cadangan, menunggu persetujuan Anda.',
                 ['type' => 'backup_attendance_request', 'id' => $attendance->id],
             );
         }

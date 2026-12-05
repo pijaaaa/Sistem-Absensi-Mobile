@@ -23,13 +23,26 @@ class LeaveRequestController extends Controller
     {
         $status = $request->input('status', 'pending');
 
-        $requests = LeaveRequest::with('employee.user', 'employee.department')
+        $managerRequests = fn () => LeaveRequest::whereHas('employee.user', fn ($u) => $u->where('role', 'manager_department'));
+
+        $requests = $managerRequests()->with('employee.department', 'approver')
             ->when($status !== 'all', fn ($q) => $q->where('status', $status))
-            ->whereHas('employee.user', fn ($u) => $u->where('role', 'manager_department'))
             ->latest()
             ->get();
+        $counts = $managerRequests()->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status');
 
-        return view('leave-requests.index', compact('requests', 'status'));
+        return view('leave-requests.index', compact('requests', 'status', 'counts'));
+    }
+
+    /** Lampiran pengajuan (mis. surat dokter) untuk ditinjau HR sebelum memutuskan. */
+    public function attachment(LeaveRequest $leaveRequest): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $this->ensureManagerRequest($leaveRequest);
+        abort_unless($leaveRequest->attachment_path && \Illuminate\Support\Facades\Storage::disk('local')->exists($leaveRequest->attachment_path), 404);
+
+        return \Illuminate\Support\Facades\Storage::disk('local')->response($leaveRequest->attachment_path, null, [
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 
     public function approve(LeaveRequest $leaveRequest): RedirectResponse

@@ -136,6 +136,26 @@ class AdminPagesTest extends TestCase
             ->assertSee('sudah lewat');
     }
 
+    public function test_manager_leave_request_card_with_attachment_and_working_reject_form(): void
+    {
+        \Illuminate\Support\Facades\Storage::disk('local')->put('leave_attachments/surat.jpg', 'jpg-bytes');
+        $manager = $this->makeEmployeeUser('manager_department', \App\Models\Department::create(['name' => 'Teknologi']), ['name' => 'Rudi Manager']);
+        $leave = \App\Models\LeaveRequest::create([
+            'employee_id' => $manager->employee->id, 'type' => 'sakit', 'status' => 'pending',
+            'start_date' => '2026-12-07', 'end_date' => '2026-12-08', 'reason' => 'Demam',
+            'attachment_path' => 'leave_attachments/surat.jpg',
+        ]);
+
+        $html = $this->get('/leave-requests')->assertOk()
+            ->assertSee('Rudi Manager')->assertSee('2 hari kerja')->assertSee('Lihat lampiran')
+            ->getContent();
+        // Tombol Tolak di slot aksi modal harus terhubung ke form alasan lewat atribut form="".
+        $this->assertStringContainsString('form="reject-leave-'.$leave->id.'"', $html);
+        $this->assertStringContainsString('id="reject-leave-'.$leave->id.'"', $html);
+
+        $this->get("/leave-requests/{$leave->id}/attachment")->assertOk();
+    }
+
     public function test_sidebar_has_monitoring_and_no_duplicate_settings_pages(): void
     {
         $this->get('/dashboard')->assertOk()

@@ -3,51 +3,77 @@
 @section('title', 'Koreksi Absen Manager')
 
 @section('content')
-<div class="mb-7">
-    <h2 class="text-xl font-semibold text-neutral-dark">Koreksi Absen Manager</h2>
-    <p class="mt-1 text-sm text-muted">Pengajuan jam masuk/pulang yang terlewat dari manager department. Koreksi karyawan diputuskan manager-nya di aplikasi.</p>
-</div>
+@php
+    $initials = fn ($name) => \Illuminate\Support\Str::of($name)->explode(' ')->take(2)->map(fn ($w) => \Illuminate\Support\Str::substr($w, 0, 1))->implode('');
+    $statusBadge = ['pending' => ['yellow', 'Menunggu'], 'approved' => ['green', 'Disetujui'], 'rejected' => ['red', 'Ditolak']];
+@endphp
 
-<form method="GET" data-auto-filter class="mb-5 flex flex-wrap items-end gap-3 card p-4">
-    <div>
-        <label class="mb-1.5 block text-xs font-medium text-primary/60">Status</label>
-        <select name="status" class="rounded-lg border border-line px-3 py-2 text-sm">
-            @foreach (['pending' => 'Menunggu', 'approved' => 'Disetujui', 'rejected' => 'Ditolak', 'all' => 'Semua'] as $value => $label)
-                <option value="{{ $value }}" @selected($status === $value)>{{ $label }}</option>
-            @endforeach
-        </select>
-    </div>
-</form>
+<x-page-header title="Koreksi Absen Manager" subtitle="Manager yang lupa absen masuk atau pulang mengajukan jam yang benar. Koreksi karyawan diputuskan manager-nya di aplikasi." />
 
-<div class="overflow-hidden card">
-    <x-table :headers="[['label' => 'Manager'], ['label' => 'Departemen'], ['label' => 'Tanggal'], ['label' => 'Jenis'], ['label' => 'Jam'], ['label' => 'Alasan'], ['label' => 'Status'], ['label' => '', 'align' => 'right']]">
-        @forelse ($corrections as $correction)
-            <tr>
-                <td class="px-4 py-2 font-medium text-neutral-dark">{{ $correction->employee?->name }}</td>
-                <td class="px-4 py-2">{{ $correction->employee?->department?->name }}</td>
-                <td class="px-4 py-2">{{ $correction->date->translatedFormat('d M Y') }}</td>
-                <td class="px-4 py-2"><span class="rounded-md bg-[#edf4ef] px-2 py-1 text-xs font-semibold text-primary">{{ $correction->type === 'check_in' ? 'Absen masuk' : 'Absen pulang' }}</span></td>
-                <td class="px-4 py-2 font-semibold">{{ substr($correction->time, 0, 5) }}</td>
-                <td class="px-4 py-2 text-muted">{{ $correction->reason }}</td>
-                <td class="px-4 py-2">
-                    <x-badge :color="['pending' => 'yellow', 'approved' => 'green', 'rejected' => 'red'][$correction->status]">{{ $correction->status }}</x-badge>
-                </td>
-                <td class="px-4 py-2 text-right">
-                    @if ($correction->status === 'pending')
-                        @can('attendance_corrections.approve')
-                            <div class="flex flex-wrap justify-end gap-1">
-                                <form method="POST" action="{{ route('attendance-corrections.approve', $correction) }}">@csrf<button class="btn btn-sm btn-primary">Setujui</button></form>
-                                <x-modal :title="'Tolak koreksi ' . $correction->employee?->name" trigger="Tolak"><form method="POST" action="{{ route('attendance-corrections.reject', $correction) }}">@csrf<label class="mb-1 block text-sm font-medium">Alasan penolakan</label><textarea name="rejection_reason" class="w-full rounded-lg border border-line px-3 py-2 text-sm" required></textarea><x-slot:actions><button class="btn btn-danger">Tolak</button></x-slot:actions></form></x-modal>
-                            </div>
-                        @endcan
-                    @elseif ($correction->status === 'rejected' && $correction->rejection_reason)
-                        <span class="text-xs text-muted">{{ $correction->rejection_reason }}</span>
+<x-status-tabs :current="$status" :counts="$counts" route="attendance-corrections.index" />
+
+<div class="space-y-3">
+    @forelse ($corrections as $i => $correction)
+        @php
+            $isIn = $correction->type === 'check_in';
+            [$badgeColor, $badgeLabel] = $statusBadge[$correction->status] ?? ['gray', $correction->status];
+        @endphp
+        <article class="card card-hover rise rise-{{ min($i + 2, 4) }} flex flex-col gap-4 p-5 md:flex-row md:items-start">
+            {{-- Jam yang diajukan sebagai sorotan kartu --}}
+            <div @class(['flex w-20 shrink-0 flex-col items-center justify-center rounded-lg py-2.5',
+                'bg-status-info-soft text-status-info' => $isIn, 'bg-secondary-soft text-status-warn' => ! $isIn])>
+                <span class="text-xl font-semibold tabular-nums">{{ substr($correction->time, 0, 5) }}</span>
+                <span class="text-[11px] font-medium">{{ $isIn ? 'Masuk' : 'Pulang' }}</span>
+            </div>
+
+            <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <h3 class="text-base font-semibold text-neutral-dark">Koreksi absen {{ $isIn ? 'masuk' : 'pulang' }}</h3>
+                    <span class="text-sm text-muted">·</span>
+                    <span class="text-sm text-neutral-dark">{{ $correction->date->locale('id')->translatedFormat('l, j M Y') }}</span>
+                </div>
+                <div class="mt-2 flex items-center gap-2 text-sm text-muted">
+                    <span class="flex h-6 w-6 items-center justify-center rounded-full bg-primary-soft text-[10px] font-semibold text-primary">{{ $initials($correction->employee?->name ?? '?') }}</span>
+                    <span class="font-medium text-neutral-dark">{{ $correction->employee?->name }}</span>
+                    <span>· {{ $correction->employee?->department?->name }}</span>
+                    <span>· diajukan {{ $correction->created_at?->locale('id')->diffForHumans() }}</span>
+                </div>
+                @if ($correction->reason)
+                    <p class="mt-3 rounded-lg bg-surface px-3 py-2 text-sm text-neutral-dark">{{ $correction->reason }}</p>
+                @endif
+                @if ($correction->status !== 'pending')
+                    <p class="mt-3 text-xs text-muted">
+                        {{ $badgeLabel }} oleh {{ $correction->approver?->name ?? 'sistem' }} · {{ $correction->updated_at?->timezone(config('app.schedule_timezone'))->locale('id')->translatedFormat('j M Y, H:i') }}
+                    </p>
+                    @if ($correction->status === 'rejected' && $correction->rejection_reason)
+                        <p class="mt-1 text-sm text-status-bad">Alasan: {{ $correction->rejection_reason }}</p>
                     @endif
-                </td>
-            </tr>
-        @empty
-            <x-empty-row colspan="8">Tidak ada koreksi absen</x-empty-row>
-        @endforelse
-    </x-table>
+                @endif
+            </div>
+
+            <div class="flex shrink-0 items-center gap-2 md:flex-col md:items-end">
+                <x-badge :color="$badgeColor">{{ $badgeLabel }}</x-badge>
+                @if ($correction->status === 'pending')
+                    @can('attendance_corrections.approve')
+                        <div class="flex gap-1 md:mt-2">
+                            <x-reject-modal :id="'reject-correction-'.$correction->id" :action="route('attendance-corrections.reject', $correction)"
+                                :title="'Tolak koreksi '.$correction->employee?->name" />
+                            <form method="POST" action="{{ route('attendance-corrections.approve', $correction) }}">
+                                @csrf
+                                <button class="btn btn-sm btn-primary"><x-icon name="check-circle" :size="16" />Setujui</button>
+                            </form>
+                        </div>
+                    @endcan
+                @endif
+            </div>
+        </article>
+    @empty
+        <div class="card p-6">
+            <div class="flex flex-col items-center gap-3 py-8 text-center">
+                <span class="icon-chip h-12 w-12 rounded-full bg-status-ok-soft text-status-ok"><x-icon name="check-circle" :size="22" /></span>
+                <p class="text-sm text-muted">{{ $status === 'pending' ? 'Tidak ada koreksi yang menunggu keputusan' : 'Tidak ada koreksi absen' }}</p>
+            </div>
+        </div>
+    @endforelse
 </div>
 @endsection

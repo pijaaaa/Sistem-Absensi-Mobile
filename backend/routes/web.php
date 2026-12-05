@@ -106,6 +106,7 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::post('/attendance-corrections/{correction}/approve', [AttendanceCorrectionController::class, 'approve'])->middleware('permission:attendance_corrections.approve')->name('attendance-corrections.approve');
     Route::post('/attendance-corrections/{correction}/reject', [AttendanceCorrectionController::class, 'reject'])->middleware('permission:attendance_corrections.approve')->name('attendance-corrections.reject');
     Route::get('/leave-requests', [LeaveRequestController::class, 'index'])->middleware('permission:leave_requests.view')->name('leave-requests.index');
+    Route::get('/leave-requests/{leaveRequest}/attachment', [LeaveRequestController::class, 'attachment'])->middleware('permission:leave_requests.view')->name('leave-requests.attachment');
     Route::post('/leave-requests/{leaveRequest}/approve', [LeaveRequestController::class, 'approve'])->middleware('permission:leave_requests.approve')->name('leave-requests.approve');
     Route::post('/leave-requests/{leaveRequest}/reject', [LeaveRequestController::class, 'reject'])->middleware('permission:leave_requests.approve')->name('leave-requests.reject');
 

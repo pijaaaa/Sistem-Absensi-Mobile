@@ -18,13 +18,15 @@ class AttendanceCorrectionController extends Controller
     {
         $status = $request->input('status', 'pending');
 
-        $corrections = AttendanceCorrection::with('employee.user', 'employee.department', 'approver')
+        $managerCorrections = fn () => AttendanceCorrection::whereHas('employee.user', fn ($u) => $u->where('role', 'manager_department'));
+
+        $corrections = $managerCorrections()->with('employee.department', 'approver')
             ->when($status !== 'all', fn ($q) => $q->where('status', $status))
-            ->whereHas('employee.user', fn ($u) => $u->where('role', 'manager_department'))
             ->latest()
             ->get();
+        $counts = $managerCorrections()->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status');
 
-        return view('attendance-corrections.index', compact('corrections', 'status'));
+        return view('attendance-corrections.index', compact('corrections', 'status', 'counts'));
     }
 
     public function approve(AttendanceCorrection $correction): RedirectResponse

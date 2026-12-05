@@ -69,8 +69,8 @@ class AttendanceApprovalController extends Controller
         if ($user = $attendance->employee?->user) {
             $this->notifier->send(
                 $user,
-                'Kehadiran device cadangan '.$status,
-                'Absensi device cadangan Anda '.($status === 'approved' ? 'disetujui' : 'ditolak').'.',
+                'Absen perangkat cadangan '.($status === 'approved' ? 'disetujui' : 'ditolak'),
+                'Absen masuk Anda dari perangkat cadangan '.($status === 'approved' ? 'disetujui' : 'ditolak').'.',
                 ['type' => 'backup_attendance_decision', 'id' => $attendance->id],
             );
         }
