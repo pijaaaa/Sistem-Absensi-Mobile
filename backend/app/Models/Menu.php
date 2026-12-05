@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Menu extends Model
 {
     protected $fillable = [
-        'platform', 'module_id', 'label', 'icon', 'parent_id',
+        'platform', 'module_id', 'label', 'icon', 'parent_id', 'group_id',
         'sort_order', 'route_or_feature_key', 'is_active', 'is_locked',
     ];
 
@@ -26,6 +26,11 @@ class Menu extends Model
     public function module(): BelongsTo
     {
         return $this->belongsTo(Module::class);
+    }
+
+    public function group(): BelongsTo
+    {
+        return $this->belongsTo(MenuGroup::class, 'group_id');
     }
 
     public function parent(): BelongsTo

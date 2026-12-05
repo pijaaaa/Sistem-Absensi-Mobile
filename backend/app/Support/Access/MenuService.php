@@ -4,6 +4,7 @@ namespace App\Support\Access;
 
 use App\Enums\Role;
 use App\Models\Menu;
+use App\Models\MenuGroup;
 use App\Models\Module;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -47,52 +48,36 @@ class MenuService
     }
 
     /**
-     * Grup sidebar web: modul → [label grup, ikon grup]. null = berdiri sendiri (tanpa dropdown).
-     * Modul yang belum terdaftar di sini masuk grup "Lainnya" agar tidak hilang.
-     */
-    public const WEB_GROUPS = [
-        'dashboard' => null,
-        'attendance_monitoring' => ['Kehadiran', 'activity'],
-        'attendance_reports' => ['Kehadiran', 'activity'],
-        'leave_requests' => ['Persetujuan', 'check-circle'],
-        'attendance_corrections' => ['Persetujuan', 'check-circle'],
-        'attendance_approval' => ['Persetujuan', 'check-circle'],
-        'review' => ['Persetujuan', 'check-circle'],
-        'employees' => ['Data Master', 'users'],
-        'departments' => ['Data Master', 'users'],
-        'locations' => ['Data Master', 'users'],
-        'devices' => ['Data Master', 'users'],
-        'leave_quota' => ['Cuti & Libur', 'calendar-days'],
-        'holidays' => ['Cuti & Libur', 'calendar-days'],
-        'settings' => ['Sistem', 'settings'],
-        'access' => ['Sistem', 'settings'],
-        'menus' => ['Sistem', 'settings'],
-        'audit_logs' => ['Sistem', 'settings'],
-    ];
-
-    /**
-     * Menu web dikelompokkan untuk sidebar.
+     * Menu web untuk sidebar: menu tanpa grup & grup dropdown (dari tabel menu_groups),
+     * berbagi satu urutan tingkat atas. Grup tanpa menu yang boleh dilihat tidak tampil.
      *
      * @return Collection<int, array{label: ?string, icon: ?string, items: Collection<int, Menu>}>
      */
     public function groupedForRole(Role|string $role): Collection
     {
-        $groups = [];
+        $groups = collect(Cache::rememberForever('menu-groups:web', fn () => MenuGroup::where('platform', 'web')
+            ->get(['id', 'label', 'icon', 'sort_order'])
+            ->map(fn (MenuGroup $g) => $g->only(['id', 'label', 'icon', 'sort_order']))
+            ->all()))->keyBy('id');
 
+        $entries = [];
         foreach ($this->forRole($role, 'web') as $menu) {
-            $group = array_key_exists($menu->module->key, self::WEB_GROUPS)
-                ? self::WEB_GROUPS[$menu->module->key]
-                : ['Lainnya', 'list'];
-            $key = $group[0] ?? 'single:'.$menu->module->key;
-            $groups[$key] ??= ['label' => $group[0] ?? null, 'icon' => $group[1] ?? null, 'items' => new Collection];
-            $groups[$key]['items']->push($menu);
+            $group = $groups->get($menu->group_id);
+            if ($group === null) {
+                $entries[] = ['sort' => [(int) $menu->sort_order, 0], 'label' => null, 'icon' => null, 'items' => new Collection([$menu])];
+                continue;
+            }
+            $entries['g'.$group['id']] ??= ['sort' => [(int) $group['sort_order'], 1], 'label' => $group['label'], 'icon' => $group['icon'], 'items' => new Collection];
+            $entries['g'.$group['id']]['items']->push($menu);
         }
 
-        // Menu tunggal (Dashboard) di atas, lalu grup sesuai urutan baku; menu di dalam grup tetap ikut sort_order.
-        $order = ['Kehadiran', 'Persetujuan', 'Data Master', 'Cuti & Libur', 'Sistem', 'Lainnya'];
-
-        return collect(array_values($groups))
-            ->sortBy(fn ($g) => $g['label'] === null ? -1 : (array_search($g['label'], $order, true) === false ? 99 : array_search($g['label'], $order, true)))
+        return collect(array_values($entries))
+            ->sortBy([fn ($a, $b) => $a['sort'] <=> $b['sort']])
+            ->map(fn ($e) => [
+                'label' => $e['label'],
+                'icon' => $e['icon'],
+                'items' => $e['items']->sortBy('sort_order')->values(),
+            ])
             ->values();
     }
 

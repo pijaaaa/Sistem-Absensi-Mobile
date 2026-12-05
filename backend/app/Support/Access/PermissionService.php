@@ -102,6 +102,7 @@ class PermissionService
     {
         // Hanya cache izin & menu: Cache::flush() ikut menghapus throttle login, token FCM, dll.
         Cache::forget('perms:all');
+        Cache::forget('menu-groups:web');
         foreach (\App\Enums\Role::cases() as $role) {
             Cache::forget("perms:role:{$role->value}");
             foreach (\App\Enums\Platform::cases() as $platform) {
