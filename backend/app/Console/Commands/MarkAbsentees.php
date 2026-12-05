@@ -55,11 +55,14 @@ class MarkAbsentees extends Command
                     'early_leave_minutes' => 0,
                 ]);
 
-                // Notifikasi alfi ke karyawan (#17).
+                // Notifikasi alfa ke karyawan (#17).
                 $notifier->send(
                     $employee->user,
-                    'Absensi',
-                    "Anda tercatat alfi pada {$date->format('d M Y')}. Jika ada kendala, ajukan izin sesuai batas yang berlaku.",
+                    'Tercatat alfa',
+                    sprintf(
+                        'Anda tercatat alfa pada %s. Jika lupa absen, ajukan koreksi absen; jika berhalangan, ajukan izin sesuai batas yang berlaku.',
+                        $date->copy()->locale('id')->translatedFormat('j F Y'),
+                    ),
                     ['type' => 'absent_marked'],
                     'absent_marked:'.$employee->id.':'.$date->toDateString(),
                 );

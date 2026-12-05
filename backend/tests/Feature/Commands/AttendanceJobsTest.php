@@ -105,6 +105,11 @@ class AttendanceJobsTest extends TestCase
         $this->assertTrue($absentIds->contains($karyawanTanpaAbsen->employee->id));
         $this->assertFalse($absentIds->contains($sudahAbsen->employee->id));
         $this->assertFalse($absentIds->contains($dinas->employee->id));
+
+        $body = \App\Models\Notification::where('user_id', $karyawanTanpaAbsen->id)
+            ->where('title', 'Tercatat alfa')
+            ->value('body');
+        $this->assertStringContainsString('tercatat alfa pada 19 Oktober 2026', (string) $body);
     }
 
     public function test_mark_absentees_skips_non_workday(): void
