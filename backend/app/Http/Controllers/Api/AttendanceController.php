@@ -51,7 +51,7 @@ class AttendanceController extends Controller
             'data' => array_merge($this->attendance->statusPayload($attendance), [
                 'id' => $attendance->id,
                 'date' => $attendance->date->toDateString(),
-                'check_in_at' => $attendance->check_in_at->toIso8601String(),
+                'check_in_at' => $attendance->wallClockIso('check_in_at'),
                 'is_dinas' => $attendance->is_dinas,
             ]),
         ]);
@@ -73,7 +73,7 @@ class AttendanceController extends Controller
             'message' => 'Absen pulang berhasil.',
             'data' => [
                 'id' => $attendance->id,
-                'check_out_at' => $attendance->check_out_at->toIso8601String(),
+                'check_out_at' => $attendance->wallClockIso('check_out_at'),
                 'early_leave_minutes' => $attendance->early_leave_minutes,
             ],
         ]);

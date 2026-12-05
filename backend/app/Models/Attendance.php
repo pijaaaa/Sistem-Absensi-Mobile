@@ -48,6 +48,17 @@ class Attendance extends Model
             ->where('date', '<', \Carbon\Carbon::parse($day)->addDay()->toDateString());
     }
 
+    /**
+     * Jam absen disimpan sebagai jam dinding zona jadwal (WIB) di kolom yang dibaca
+     * sebagai UTC; kirim ke API dengan offset yang benar, mis. 08:00+07:00.
+     */
+    public function wallClockIso(string $column): ?string
+    {
+        $raw = $this->getRawOriginal($column);
+
+        return $raw ? \Carbon\Carbon::parse($raw, config('app.schedule_timezone'))->toIso8601String() : null;
+    }
+
     /** Absen yang sah untuk rekap: bukan yang ditolak approval atau dinyatakan invalid saat review. */
     public function scopeCounted($query)
     {

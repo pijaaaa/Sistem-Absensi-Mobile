@@ -29,7 +29,7 @@ void main() {
 
     expect(item.isAttendanceApproval, isTrue);
     expect(item.employeeName, 'Siti');
-    expect(item.attendanceDate, isNotNull);
+    expect(item.attendanceDate, DateTime(2026, 12, 4, 8, 5)); // jam kantor, bukan 01:05 UTC
     expect(item.checkType, 'in');
     expect(item.isPending, isTrue);
   });

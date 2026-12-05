@@ -2,13 +2,15 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:mobile/core/models/attendance_summary_models.dart';
 import 'package:mobile/core/services/push_notification_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
-/// Pengingat absen masuk/pulang yang dijadwalkan di HP (Sen–Jum), jadi tetap
-/// berbunyi tanpa internet atau saat push server tidak sampai.
+/// Pengingat absen masuk/pulang yang dijadwalkan di HP untuk 2 minggu ke depan,
+/// jadi tetap berbunyi tanpa internet atau saat push server tidak sampai.
+/// Hari libur & cuti dilewati; jadwal diperbarui setiap Beranda dimuat.
 class AttendanceReminderService {
   AttendanceReminderService._();
 
@@ -18,8 +20,12 @@ class AttendanceReminderService {
   /// Pengingat masuk dibunyikan sekian menit sebelum jam masuk.
   static const checkInLead = Duration(minutes: 10);
 
-  static const _checkInBaseId = 9100;
-  static const _checkOutBaseId = 9200;
+  static const _legacyCheckInBaseId = 9100;
+  static const _legacyCheckOutBaseId = 9200;
+  static const _baseId = 9300;
+
+  /// Batas jumlah jadwal (2 per hari × 14 hari + cadangan).
+  static const maxReminders = 40;
 
   static final _fln = FlutterLocalNotificationsPlugin();
   static bool _tzReady = false;
@@ -39,95 +45,133 @@ class AttendanceReminderService {
     bool enabled, {
     required String workStart,
     required String workEnd,
+    Map<String, DayStatus> calendar = const {},
   }) async {
     await prefs.setBool(prefEnabled, enabled);
     if (enabled) {
-      await _schedule(prefs, workStart, workEnd);
+      await _schedule(prefs, plan(
+        now: DateTime.now(),
+        calendar: calendar,
+        workStart: workStart,
+        workEnd: workEnd,
+      ), workStart);
     } else {
       await cancelAll(prefs);
     }
   }
 
-  /// Jadwalkan ulang bila aktif dan jam kerja berubah (dipanggil dari Beranda).
+  /// Jadwalkan ulang bila aktif dan jam kerja / kalender berubah (dari Beranda).
   static Future<void> syncWithSchedule(
     SharedPreferences prefs, {
     required String workStart,
     required String workEnd,
+    Map<String, DayStatus> calendar = const {},
   }) async {
     if (!isEnabled(prefs)) return;
-    if (prefs.getString(_prefTimes) == '$workStart-$workEnd') return;
-    await _schedule(prefs, workStart, workEnd);
+    final reminders = plan(
+      now: DateTime.now(),
+      calendar: calendar,
+      workStart: workStart,
+      workEnd: workEnd,
+    );
+    if (prefs.getString(_prefTimes) == _signature(reminders)) return;
+    await _schedule(prefs, reminders, workStart);
   }
 
   /// Hapus jadwal (mis. saat logout) tanpa mengubah pilihan aktif/nonaktif.
   static Future<void> cancelAll(SharedPreferences? prefs) async {
+    // Versi lama: pengingat mingguan Sen–Jum (id 9101–9105 / 9201–9205).
     for (var wd = DateTime.monday; wd <= DateTime.friday; wd++) {
-      await _fln.cancel(_checkInBaseId + wd);
-      await _fln.cancel(_checkOutBaseId + wd);
+      await _fln.cancel(_legacyCheckInBaseId + wd);
+      await _fln.cancel(_legacyCheckOutBaseId + wd);
+    }
+    for (var i = 0; i < maxReminders; i++) {
+      await _fln.cancel(_baseId + i);
     }
     await prefs?.remove(_prefTimes);
   }
 
+  /// Pengingat untuk [horizonDays] hari ke depan. Hari libur, cuti/sakit/izin/
+  /// dinas, dan absen yang sudah dilakukan dilewati sesuai kalender server.
+  /// Tanggal di luar kalender (bulan depan) dianggap hari kerja bila Sen–Jum.
+  @visibleForTesting
+  static List<PlannedReminder> plan({
+    required DateTime now,
+    required Map<String, DayStatus> calendar,
+    required String workStart,
+    required String workEnd,
+    int horizonDays = 14,
+  }) {
+    final (inH, inM) = _parse(checkInReminderTime(workStart));
+    final (outH, outM) = _parse(workEnd);
+    final result = <PlannedReminder>[];
+
+    for (var i = 0; i < horizonDays; i++) {
+      final day = DateTime(now.year, now.month, now.day + i);
+      final key = '${day.year}-${_two(day.month)}-${_two(day.day)}';
+      final status = calendar[key];
+
+      bool remindIn, remindOut;
+      if (status == null) {
+        remindIn = remindOut = day.weekday <= DateTime.friday;
+      } else if (status.status == 'kosong' || status.status == 'future') {
+        remindIn = remindOut = true;
+      } else {
+        // Sudah absen masuk: cukup ingatkan pulang bila belum.
+        remindIn = false;
+        remindOut = status.checkIn != null && status.checkOut == null;
+      }
+
+      final checkIn = DateTime(day.year, day.month, day.day, inH, inM);
+      final checkOut = DateTime(day.year, day.month, day.day, outH, outM);
+      if (remindIn && checkIn.isAfter(now)) {
+        result.add(PlannedReminder(checkIn, checkOut: false));
+      }
+      if (remindOut && checkOut.isAfter(now)) {
+        result.add(PlannedReminder(checkOut, checkOut: true));
+      }
+    }
+    return result.take(maxReminders).toList();
+  }
+
+  static String _signature(List<PlannedReminder> reminders) =>
+      reminders.map((r) => '${r.checkOut ? 'o' : 'i'}${r.at}').join(',');
+
   static Future<void> _schedule(
     SharedPreferences prefs,
+    List<PlannedReminder> reminders,
     String workStart,
-    String workEnd,
   ) async {
     _initTimeZone();
     await cancelAll(prefs);
-    final (inH, inM) = _parse(checkInReminderTime(workStart));
-    final (outH, outM) = _parse(workEnd);
-
-    for (var wd = DateTime.monday; wd <= DateTime.friday; wd++) {
-      await _scheduleWeekly(
-        id: _checkInBaseId + wd,
-        weekday: wd,
-        hour: inH,
-        minute: inM,
-        title: 'Jangan lupa absen masuk',
-        body: 'Jam masuk $workStart. Ketuk untuk absen sekarang.',
-        type: 'reminder_checkin',
-      );
-      await _scheduleWeekly(
-        id: _checkOutBaseId + wd,
-        weekday: wd,
-        hour: outH,
-        minute: outM,
-        title: 'Waktunya absen pulang',
-        body: 'Sudah jam $workEnd. Jangan lupa absen pulang.',
-        type: 'reminder_checkout',
+    for (var i = 0; i < reminders.length; i++) {
+      final r = reminders[i];
+      final hhmm = '${_two(r.at.hour)}:${_two(r.at.minute)}';
+      await _scheduleAt(
+        id: _baseId + i,
+        at: r.at,
+        title: r.checkOut ? 'Waktunya absen pulang' : 'Jangan lupa absen masuk',
+        body: r.checkOut
+            ? 'Sudah jam $hhmm. Jangan lupa absen pulang.'
+            : 'Jam masuk $workStart. Ketuk untuk absen sekarang.',
+        type: r.checkOut ? 'reminder_checkout' : 'reminder_checkin',
       );
     }
-    await prefs.setString(_prefTimes, '$workStart-$workEnd');
+    await prefs.setString(_prefTimes, _signature(reminders));
   }
 
-  static Future<void> _scheduleWeekly({
+  static Future<void> _scheduleAt({
     required int id,
-    required int weekday,
-    required int hour,
-    required int minute,
+    required DateTime at,
     required String title,
     required String body,
     required String type,
   }) async {
-    final now = tz.TZDateTime.now(tz.local);
-    var when = tz.TZDateTime(
-      tz.local,
-      now.year,
-      now.month,
-      now.day,
-      hour,
-      minute,
-    );
-    while (when.weekday != weekday || !when.isAfter(now)) {
-      when = when.add(const Duration(days: 1));
-    }
-
     await _fln.zonedSchedule(
       id,
       title,
       body,
-      when,
+      tz.TZDateTime(tz.local, at.year, at.month, at.day, at.hour, at.minute),
       const NotificationDetails(
         android: AndroidNotificationDetails(
           PushNotificationService.channelIdReminder,
@@ -141,7 +185,6 @@ class AttendanceReminderService {
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
-      matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
       payload: jsonEncode({'type': type}),
     );
   }
@@ -180,4 +223,14 @@ class AttendanceReminderService {
   }
 
   static String _two(int v) => v.toString().padLeft(2, '0');
+}
+
+class PlannedReminder {
+  const PlannedReminder(this.at, {required this.checkOut});
+
+  final DateTime at;
+  final bool checkOut;
+
+  @override
+  String toString() => '${checkOut ? 'pulang' : 'masuk'} $at';
 }

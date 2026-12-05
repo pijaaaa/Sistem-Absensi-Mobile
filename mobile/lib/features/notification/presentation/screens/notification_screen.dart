@@ -195,6 +195,7 @@ class NotificationScreen extends ConsumerWidget {
         'offline_sync_result' => Icons.cloud_done_outlined,
         'absent_marked' => Icons.event_busy_outlined,
         'device_registered' => Icons.smartphone_outlined,
+        'face_reenrolled' => Icons.face_retouching_natural_outlined,
         'team_daily_summary' => Icons.groups_outlined,
         _ => Icons.notifications_none_rounded,
       };

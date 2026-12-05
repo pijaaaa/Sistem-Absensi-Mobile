@@ -168,6 +168,7 @@ class _LocalReminderSectionState extends ConsumerState<_LocalReminderSection> {
         on,
         workStart: workStart,
         workEnd: workEnd,
+        calendar: ref.read(todaySummaryProvider).valueOrNull?.calendar ?? const {},
       );
       messenger.showSnackBar(
         SnackBar(
@@ -211,7 +212,8 @@ class _LocalReminderSectionState extends ConsumerState<_LocalReminderSection> {
           title: const Text('Pengingat absen harian'),
           subtitle: Text(
             'Masuk ${AttendanceReminderService.checkInReminderTime(workStart)} '
-            '& pulang $workEnd, Senin–Jumat. Tetap berbunyi tanpa internet.',
+            '& pulang $workEnd di hari kerja; libur & cuti dilewati. '
+            'Tetap berbunyi tanpa internet.',
           ),
           value: enabled,
           onChanged: _busy ? null : (on) => _toggle(on, workStart, workEnd),

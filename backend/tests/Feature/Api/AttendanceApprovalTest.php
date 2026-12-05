@@ -48,6 +48,23 @@ class AttendanceApprovalTest extends TestCase
         ]);
     }
 
+    public function test_check_in_time_is_sent_with_wib_offset(): void
+    {
+        $karyawan = $this->makeEmployeeUser('karyawan', $this->deptA);
+        Attendance::create([
+            'employee_id' => $karyawan->employee->id,
+            'date' => '2026-10-19',
+            'check_in_at' => Carbon::create(2026, 10, 19, 8, 5, 0, 'Asia/Jakarta'),
+            'is_backup_device' => true,
+            'approval_status' => 'pending',
+        ]);
+        $manager = $this->makeEmployeeUser('manager_department', $this->deptA);
+
+        $this->actingAs($manager, 'sanctum')->getJson('/api/attendance-approval')
+            ->assertOk()
+            ->assertJsonPath('data.0.check_in_at', '2026-10-19T08:05:00+07:00');
+    }
+
     public function test_manager_sees_only_own_department_pending(): void
     {
         $karyawanA = $this->makeEmployeeUser('karyawan', $this->deptA);

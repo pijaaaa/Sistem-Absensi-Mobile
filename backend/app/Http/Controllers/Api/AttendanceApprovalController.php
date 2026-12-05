@@ -34,7 +34,7 @@ class AttendanceApprovalController extends Controller
                 'id' => $a->id,
                 'employee' => $a->employee?->name,
                 'date' => $a->date->toDateString(),
-                'check_in_at' => $a->check_in_at?->toIso8601String(),
+                'check_in_at' => $a->wallClockIso('check_in_at'),
                 'is_backup_device' => $a->is_backup_device,
                 'face_score_server' => $a->face_score_server,
             ]),

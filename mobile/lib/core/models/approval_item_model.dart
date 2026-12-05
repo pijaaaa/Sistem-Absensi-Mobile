@@ -44,6 +44,11 @@ class ApprovalItemModel {
   factory ApprovalItemModel.fromJson(Map<String, dynamic> json, {String? kind}) {
     final itemKind = kind ?? 'leave';
     DateTime? date(dynamic v) => v is String ? DateTime.tryParse(v) : null;
+    // Jam absen = jam dinding zona kantor (mis. 08:05+07:00); tampilkan apa adanya,
+    // bukan dikonversi ke zona HP.
+    DateTime? wallClock(dynamic v) => v is String && v.length >= 19
+        ? DateTime.tryParse(v.substring(0, 19))
+        : date(v);
     return ApprovalItemModel(
       id: json['id'] ?? 0,
       type: itemKind,
@@ -62,7 +67,7 @@ class ApprovalItemModel {
           : null,
       reason: json['reason'],
       attendanceDate: date(json['attendance_date']) ??
-          date(json['check_in_at']) ??
+          wallClock(json['check_in_at']) ??
           date(json['date']),
       // Approval kehadiran saat ini hanya untuk absen masuk dari device cadangan.
       checkType: (json['check_type'] ??

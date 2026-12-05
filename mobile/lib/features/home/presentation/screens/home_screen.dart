@@ -159,6 +159,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ref.read(sharedPreferencesProvider),
         workStart: s.workStart,
         workEnd: s.workEnd,
+        calendar: s.calendar,
       );
     });
     final theme = Theme.of(context);
