@@ -41,7 +41,7 @@ class LeaveApprovalTest extends TestCase
     public function test_karyawan_request_not_shown_in_manager_approval_page(): void
     {
         $superadmin = $this->makeUser('superadmin');
-        $karyawan = $this->makeEmployeeUser('karyawan', Department::create(['name' => 'A']));
+        $karyawan = $this->makeEmployeeUser('karyawan', Department::create(['name' => 'A']), ['name' => 'Rina Pengaju Izin']);
 
         LeaveRequest::create([
             'employee_id' => $karyawan->employee->id,

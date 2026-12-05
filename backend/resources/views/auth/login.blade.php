@@ -5,8 +5,9 @@
 @section('body')
 <div class="flex min-h-full items-center justify-center bg-primary px-4 py-8">
     <div class="w-full max-w-sm rounded-3xl bg-white p-8">
-        <h1 class="mb-1 text-2xl font-medium text-neutral-dark">Admin Absensi<span class="text-secondary">.</span></h1>
-        <p class="mb-6 text-sm text-muted">Masuk khusus superadmin.</p>
+        <img src="{{ asset('images/logo.png') }}" alt="" class="mx-auto mb-4 h-20 w-20">
+        <h1 class="mb-1 text-center text-xl font-semibold text-neutral-dark">Sistem Absensi Karyawan</h1>
+        <p class="mb-6 text-center text-sm text-muted">Masuk untuk HR dan superadmin</p>
 
         @if ($errors->any())
             <div class="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
