@@ -174,13 +174,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       });
     }
     final isManager = authState.user?.role == 'manager_department';
+    // Tetap di-watch agar data akun, menu & izin diperbarui dari server, tapi bila sesi
+    // tersimpan sudah ada Beranda tidak menunggunya (tidak ada layar spinner setelah splash).
     final homeInitAsync = ref.watch(homeInitProvider);
+    final hasCachedSession =
+        authState.user != null && authState.menus.isNotEmpty;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       // Header hijau di bawah status bar: ikon status bar harus terang.
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        body: homeInitAsync.when(
+        body: (hasCachedSession
+                ? const AsyncData<AuthState?>(null)
+                : homeInitAsync)
+            .when(
           data: (_) => Stack(
             children: [
               NotificationListener<ScrollUpdateNotification>(
@@ -281,7 +288,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ],
           ),
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const _HomeSkeleton(),
           error: (e, _) => ErrorState(
             message: 'Gagal memuat data home. Silakan coba lagi.',
             onRetry: () => ref.invalidate(homeInitProvider),
@@ -889,4 +896,55 @@ class _LiveClockState extends State<_LiveClock> {
     '${_two(_now.hour)}:${_two(_now.minute)}:${_two(_now.second)} WIB',
     style: widget.style,
   );
+}
+
+/// Kerangka Beranda saat login pertama (belum ada sesi tersimpan), menggantikan spinner kosong.
+class _HomeSkeleton extends StatelessWidget {
+  const _HomeSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(AppTheme.radiusLG);
+    return SafeArea(
+      bottom: false,
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(AppTheme.spacingMD),
+        children: [
+          Row(
+            children: [
+              const SkeletonLoader(width: 52, height: 52, borderRadius: BorderRadius.all(Radius.circular(26))),
+              const SizedBox(width: AppTheme.spacingMD),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SkeletonLoader(width: 120, height: 14),
+                    const SizedBox(height: 8),
+                    SkeletonLoader(width: 200, height: 22, borderRadius: BorderRadius.circular(6)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppTheme.spacingLG),
+          SkeletonLoader(height: 44, borderRadius: radius),
+          const SizedBox(height: AppTheme.spacingMD),
+          SkeletonLoader(height: 300, borderRadius: radius),
+          const SizedBox(height: AppTheme.spacingMD),
+          Row(
+            children: List.generate(
+              3,
+              (i) => Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(right: i == 2 ? 0 : AppTheme.spacingSM),
+                  child: SkeletonLoader(height: 120, borderRadius: radius),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

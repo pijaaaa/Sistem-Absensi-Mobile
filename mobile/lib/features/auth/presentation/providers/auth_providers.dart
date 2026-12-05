@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile/core/models/user_model.dart';
 import 'package:mobile/core/services/security_service.dart';
+import 'package:mobile/core/services/session_manager.dart';
+import 'package:mobile/core/constants/storage_keys.dart';
 import 'package:mobile/features/auth/data/datasource/auth_data_source.dart';
 import 'package:mobile/features/auth/data/repository/auth_repository.dart';
 import 'package:mobile/core/network/providers.dart';
@@ -71,7 +74,46 @@ final authStateProvider =
 class AuthNotifier extends StateNotifier<AuthState> {
   final Ref ref;
 
-  AuthNotifier(this.ref) : super(AuthState());
+  AuthNotifier(this.ref) : super(_fromCache(ref));
+
+  /// State awal dari simpanan sesi sebelumnya (token, akun, menu, izin), supaya Beranda
+  /// dan navbar lengkap tampil seketika saat aplikasi dibuka. Kebenarannya tetap dicek ke
+  /// server oleh [refreshAuthState] (lewat homeInitProvider) di belakang layar.
+  /// Membaca SharedPreferences langsung: authRepository bergantung pada dio, dan dio
+  /// memantau provider ini (bisa siklus).
+  static AuthState _fromCache(Ref ref) {
+    try {
+      final token = SessionManager.token;
+      final prefs = ref.read(sharedPreferencesProvider);
+      final rawUser = prefs.getString(StorageKeys.user);
+      if (token == null || token.isEmpty || rawUser == null || rawUser.isEmpty) {
+        return AuthState();
+      }
+      final user = UserModel.fromJson(jsonDecode(rawUser) as Map<String, dynamic>);
+      final rawMenus = prefs.getString(StorageKeys.menus);
+      final menus = rawMenus == null
+          ? <Map<String, dynamic>>[]
+          : (jsonDecode(rawMenus) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      final permissions = (prefs.getString(StorageKeys.permissions) ?? '')
+          .split(',')
+          .where((p) => p.isNotEmpty)
+          .toSet();
+      return AuthState(
+        isAuthenticated: true,
+        token: token,
+        user: user,
+        employee: user.employee,
+        menus: menus,
+        permissions: permissions,
+      );
+    } catch (e) {
+      debugPrint('[AUTH] cache hydrate gagal: $e');
+      return AuthState();
+    }
+  }
+
+  /// true bila state sudah terisi dari simpanan (Beranda tidak perlu menunggu server).
+  bool get hasCachedSession => state.user != null && state.menus.isNotEmpty;
 
   void setAuthenticated({
     required String token,
