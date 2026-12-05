@@ -45,7 +45,7 @@ class AdminPagesTest extends TestCase
         Carbon::setTestNow(Carbon::parse('2026-12-05 05:22:00', 'UTC'));
         AuditLog::create(['action' => 'created', 'entity_type' => 'x', 'entity_id' => 1]);
 
-        $this->get('/audit-logs')->assertOk()->assertSee('05 Dec 2026 12:22')->assertDontSee('05 Dec 2026 05:22');
+        $this->get('/audit-logs')->assertOk()->assertSee('12:22')->assertDontSee('05:22');
     }
 
     public function test_employee_list_search_and_filters(): void

@@ -281,6 +281,6 @@ class AdminCrudTest extends TestCase
 
         $response = $this->get('/audit-logs?action=created');
         $response->assertOk();
-        $response->assertSee('created');
+        $response->assertSee('menambahkan departemen')->assertSee('B');
     }
 }
