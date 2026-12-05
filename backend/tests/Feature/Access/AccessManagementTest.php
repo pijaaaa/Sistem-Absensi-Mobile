@@ -66,6 +66,29 @@ class AccessManagementTest extends TestCase
         ]);
     }
 
+    public function test_saving_page_unchanged_keeps_all_role_permissions(): void
+    {
+        $superadmin = $this->makeUser('superadmin');
+        $service = app(PermissionService::class);
+        $before = collect(['karyawan', 'manager_department', 'hr'])->mapWithKeys(fn ($r) => [$r => $service->granted($r)->sort()->values()->all()]);
+
+        // Kirim balik semua checkbox yang tercentang di halaman, seperti menekan Simpan tanpa perubahan.
+        $html = $this->actingAs($superadmin)->get('/access')->assertOk()->getContent();
+        preg_match_all('/<input type="checkbox" name="matrix\[([a-z_]+)\]\[([a-z_.]+)\]" value="1" data-role="[a-z_]+"\s+aria-label="[^"]*" checked>/', $html, $m, PREG_SET_ORDER);
+        $matrix = [];
+        foreach ($m as [, $role, $key]) {
+            $matrix[$role][$key] = 1;
+        }
+
+        $this->post('/access', ['matrix' => $matrix])->assertRedirect(route('access.index'));
+
+        foreach ($before as $role => $keys) {
+            $this->assertSame($keys, $service->granted($role)->sort()->values()->all(), "Izin {$role} berubah");
+        }
+        $this->assertContains('attendance.create', $before['hr']); // HR juga absen lewat aplikasi
+        $this->assertNotContains('access.view', $before['hr']);
+    }
+
     public function test_permission_changes_are_audited(): void
     {
         $superadmin = $this->makeUser('superadmin');

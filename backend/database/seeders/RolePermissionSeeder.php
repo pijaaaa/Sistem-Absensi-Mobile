@@ -18,7 +18,12 @@ class RolePermissionSeeder extends Seeder
         'manager_department' => [
             'home', 'attendance', 'history', 'profile', 'notifications', 'team_stats',
         ],
-        'hr' => ['dashboard', 'attendance_monitoring', 'employees', 'departments', 'attendance_reports', 'leave_requests', 'attendance_approval', 'review', 'audit_logs', 'profile', 'notifications'],
+        // HR: operasional harian di web + absen sendiri di aplikasi (HR juga karyawan).
+        'hr' => [
+            'dashboard', 'attendance_monitoring', 'attendance_reports', 'leave_requests', 'attendance_corrections',
+            'attendance_approval', 'review', 'employees', 'departments', 'locations', 'holidays', 'leave_quota',
+            'devices', 'audit_logs', 'home', 'attendance', 'history', 'profile', 'notifications',
+        ],
     ];
 
     private const EXTRA = [
@@ -32,14 +37,30 @@ class RolePermissionSeeder extends Seeder
             'attendance_approval.view', 'attendance_approval.approve',
             'attendance_corrections.view', 'attendance_corrections.create', 'attendance_corrections.approve',
         ],
+        // Tanpa hapus karyawan/departemen; pengaturan, akses & menu tetap khusus superadmin.
         'hr' => [
-            'attendance_corrections.view', 'attendance_corrections.approve',
-            'leave_requests.view', 'leave_requests.approve',
-            'attendance_approval.view', 'attendance_approval.approve',
-            'attendance_reports.view', 'attendance_reports.export',
-            'review.view', 'review.update',
+            'attendance_reports.export',
+            'leave_requests.approve', 'leave_requests.create',
+            'attendance_corrections.approve', 'attendance_corrections.create',
+            'attendance_approval.approve',
+            'review.update',
+            'employees.create', 'employees.update',
+            'departments.create', 'departments.update',
+            'holidays.create', 'holidays.update', 'holidays.delete',
+            'leave_quota.update',
+            'devices.update',
+            'attendance.create',
         ],
     ];
+
+    /** Daftar izin bawaan satu role (dipakai juga oleh migrasi penyesuaian izin HR). */
+    public static function keysFor(string $role): array
+    {
+        return array_values(array_unique(array_merge(
+            array_map(fn ($module) => $module.'.view', self::DEFAULTS[$role] ?? []),
+            self::EXTRA[$role] ?? [],
+        )));
+    }
 
     public function run(): void
     {

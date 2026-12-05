@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Web;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\Module;
+use App\Models\Permission;
+use App\Models\RolePermission;
 use App\Support\Access\PermissionService;
 use App\Support\AuditLogger;
 use Illuminate\Http\RedirectResponse;
@@ -32,36 +34,39 @@ class AccessController extends Controller
     public function update(Request $request): RedirectResponse
     {
         $submitted = $request->input('matrix', []);
+        $permissionIds = Permission::pluck('id', 'key');
         $old = [];
+        $new = [];
 
         foreach (Role::cases() as $role) {
             $roleValue = $role->value;
-            $current = $this->permissions->granted($roleValue);
-            $old[$roleValue] = $current->all();
+            $old[$roleValue] = $this->permissions->granted($roleValue)->all();
 
-            $desired = array_keys($submitted[$roleValue] ?? []);
+            // Superadmin selalu punya semua izin (implisit); kolomnya hanya informasi.
+            if ($role === Role::SUPERADMIN) {
+                $new[$roleValue] = $old[$roleValue];
 
-            foreach ($this->permissions->allKeys() as $key) {
-                if ($this->permissions->isLocked($roleValue, $key)) {
-                    continue;
-                }
-
-                if (in_array($key, $desired, true)) {
-                    $this->permissions->grant($roleValue, $key);
-                } else {
-                    $this->permissions->revoke($roleValue, $key);
-                }
+                continue;
             }
+
+            // Sinkron sekaligus per role (bukan grant/revoke per izin yang masing-masing membersihkan cache).
+            $desired = collect(array_keys($submitted[$roleValue] ?? []))
+                ->map(fn ($key) => $permissionIds[$key] ?? null)
+                ->filter()
+                ->values();
+
+            RolePermission::where('role', $roleValue)->whereNotIn('permission_id', $desired)->delete();
+            $existing = RolePermission::where('role', $roleValue)->pluck('permission_id');
+            foreach ($desired->diff($existing) as $id) {
+                RolePermission::create(['role' => $roleValue, 'permission_id' => $id]);
+            }
+
+            $new[$roleValue] = $permissionIds->filter(fn ($id) => $desired->contains($id))->keys()->all();
         }
 
-        $new = [];
-        foreach (Role::cases() as $role) {
-            $new[$role->value] = $this->permissions->granted($role->value)->all();
-        }
-
-        AuditLogger::record('access.updated', null, $old, $new);
         $this->permissions->flushAll();
+        AuditLogger::record('access.updated', null, $old, $new);
 
-        return redirect()->route('access.index')->with('status', 'Izin berhasil disimpan.');
+        return redirect()->route('access.index')->with('status', 'Hak akses disimpan');
     }
 }

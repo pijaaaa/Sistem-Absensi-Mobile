@@ -3,56 +3,62 @@
 @section('title', 'Manajemen Akses')
 
 @section('content')
-<form method="POST" action="{{ route('access.index') }}" x-data>
+<form method="POST" action="{{ route('access.index') }}">
     @csrf
-    <div class="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-            <h2 class="text-xl font-semibold text-neutral-dark">Manajemen Akses</h2>
-            <p class="mt-1 text-sm text-muted">Atur izin pengguna berdasarkan modul dan aksi.</p>
-        </div>
-        <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
-    </div>
-    <div class="mb-5 rounded-lg border border-line bg-[#f7faf8] p-4 text-sm text-muted">
-        Atur izin per modul dan per aksi. Mencentang <strong>Ubah</strong> tidak otomatis mengaktifkan <strong>Hapus</strong>.
-        Izin pada modul <em>{{ __('Manajemen Akses') }}</em> dan <em>Manajemen Menu</em> milik superadmin terkunci.
+
+    <x-page-header title="Manajemen Akses" subtitle="Izin tiap role per modul dan aksi. Mencentang Ubah tidak otomatis mengaktifkan Hapus.">
+        <x-slot:actions>
+            <button type="submit" class="btn btn-primary"><x-icon name="check-circle" :size="16" />Simpan perubahan</button>
+        </x-slot:actions>
+    </x-page-header>
+
+    <div class="rise rise-1 mb-4 flex items-start gap-3 rounded-lg border border-status-info/20 bg-status-info-soft px-4 py-3 text-sm text-status-info">
+        <x-icon name="shield" :size="18" class="mt-0.5" />
+        <p>Superadmin selalu memiliki semua akses, jadi kolomnya tidak bisa diubah. Centang di kepala kolom untuk memilih semua aksi satu role pada modul itu.</p>
     </div>
 
     <div class="space-y-4">
         @foreach ($modules as $module)
-            <div class="overflow-hidden card" x-data="{ all: false }">
-                <div class="flex items-center justify-between border-b border-[#edf2ee] bg-[#f7faf8] px-5 py-3">
-                    <span class="text-sm font-semibold text-neutral-dark">{{ $module->label }} <span class="font-normal text-faint">({{ $module->key }})</span></span>
-                    <label class="flex items-center gap-1 text-xs text-muted">
-                        <input type="checkbox" x-model="all"
-                            @change="$el.closest('.rounded-xl').querySelectorAll('input[type=checkbox]:not([disabled]):not([data-master])').forEach(c => c.checked = all)">
-                        Centang semua
-                    </label>
+            <section class="card rise rise-2 overflow-hidden" x-data>
+                <div class="flex items-center justify-between gap-3 border-b border-line bg-surface/70 px-5 py-3">
+                    <h3 class="text-sm font-semibold text-neutral-dark">{{ $module->label }}</h3>
+                    <span class="font-mono text-[11px] text-faint">{{ $module->key }}</span>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-sm">
                         <thead>
-                            <tr class="border-b border-[#edf2ee] bg-white text-left text-xs font-medium text-primary/60">
-                                <th class="px-4 py-2">Aksi</th>
+                            <tr class="border-b border-line text-left text-xs font-medium text-muted">
+                                <th class="px-5 py-2.5">Aksi</th>
                                 @foreach ($roles as $roleValue => $role)
-                                    <th class="px-4 py-2">{{ $role['label'] }}</th>
+                                    <th class="w-36 px-4 py-2.5">
+                                        @if ($roleValue === 'superadmin')
+                                            <span>{{ $role['label'] }}</span>
+                                        @else
+                                            <label class="flex cursor-pointer items-center gap-2">
+                                                <input type="checkbox" title="Semua aksi {{ $role['label'] }}"
+                                                    @change="$root.querySelectorAll('[data-role={{ $roleValue }}]').forEach(c => c.checked = $el.checked)">
+                                                {{ $role['label'] }}
+                                            </label>
+                                        @endif
+                                    </th>
                                 @endforeach
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody class="divide-y divide-line">
                             @foreach ($module->actionList() as $action)
                                 @php($key = $module->key.'.'.$action->value)
-                                <tr class="border-b border-[#edf2ee] last:border-0 hover:bg-[#f8fbf9]">
-                                    <td class="px-4 py-2">{{ $action->label() }} <span class="text-faint">({{ $key }})</span></td>
+                                <tr class="transition-colors hover:bg-primary-soft/30">
+                                    <td class="px-5 py-2.5">
+                                        <span class="text-neutral-dark">{{ $action->label() }}</span>
+                                        <span class="ml-1 font-mono text-[11px] text-faint">{{ $key }}</span>
+                                    </td>
                                     @foreach ($roles as $roleValue => $role)
-                                        @php($checked = $role['granted']->contains($key))
-                                        @php($locked = app(\App\Support\Access\PermissionService::class)->isLocked($roleValue, $key))
-                                        <td class="px-4 py-2">
-                                            <input type="checkbox" name="matrix[{{ $roleValue }}][{{ $key }}]" value="1"
-                                                data-master
-                                                {{ $checked ? 'checked' : '' }}
-                                                {{ $locked ? 'disabled' : '' }}>
-                                            @if ($locked)
-                                                <input type="hidden" name="matrix[{{ $roleValue }}][{{ $key }}]" value="1">
+                                        <td class="px-4 py-2.5">
+                                            @if ($roleValue === 'superadmin')
+                                                <input type="checkbox" checked disabled aria-label="{{ $role['label'] }}: {{ $key }} (selalu)">
+                                            @else
+                                                <input type="checkbox" name="matrix[{{ $roleValue }}][{{ $key }}]" value="1" data-role="{{ $roleValue }}"
+                                                    aria-label="{{ $role['label'] }}: {{ $key }}" @checked($role['granted']->contains($key))>
                                             @endif
                                         </td>
                                     @endforeach
@@ -61,14 +67,12 @@
                         </tbody>
                     </table>
                 </div>
-            </div>
+            </section>
         @endforeach
     </div>
 
     <div class="mt-4">
-        <button type="submit" class="btn btn-primary">
-            Simpan Perubahan
-        </button>
+        <button type="submit" class="btn btn-primary">Simpan perubahan</button>
     </div>
 </form>
 @endsection

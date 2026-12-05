@@ -41,7 +41,7 @@ return Application::configure(basePath: dirname(__DIR__))
             $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
         }
 
-        $middleware->web(append: [\App\Http\Middleware\LogoutInactiveUser::class]);
+        $middleware->web(append: [\App\Http\Middleware\LogoutInactiveUser::class, \App\Http\Middleware\NoStoreCache::class]);
 
         $middleware->alias([
             'superadmin' => EnsureSuperadmin::class,
