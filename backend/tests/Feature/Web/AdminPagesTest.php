@@ -113,6 +113,17 @@ class AdminPagesTest extends TestCase
         $this->get('/employees?status=aktif&face=belum')->assertOk()->assertSee('Belum Daftar')->assertDontSee('Sudah Daftar');
     }
 
+    public function test_department_and_location_cards_render(): void
+    {
+        $it = \App\Models\Department::create(['name' => 'Teknologi']);
+        $this->makeEmployeeUser('manager_department', $it, ['name' => 'Rudi Manager']);
+        \App\Models\Department::create(['name' => 'Gudang']);
+        \App\Models\WorkLocation::create(['name' => 'Kantor Pusat', 'mode' => 'point', 'lat' => -6.2, 'lng' => 106.8, 'radius_m' => 150]);
+
+        $this->get('/departments')->assertOk()->assertSee('Rudi Manager')->assertSee('Belum ada manager');
+        $this->get('/locations')->assertOk()->assertSee('Kantor Pusat')->assertSee('Radius 150 m');
+    }
+
     public function test_sidebar_has_monitoring_and_no_duplicate_settings_pages(): void
     {
         $this->get('/dashboard')->assertOk()

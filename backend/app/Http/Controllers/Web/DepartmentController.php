@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\DepartmentRequest;
+use App\Models\Attendance;
 use App\Models\Department;
+use App\Models\Employee;
+use Carbon\Carbon;
 use App\Support\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -15,7 +18,22 @@ class DepartmentController extends Controller
     {
         $departments = Department::withCount(['employees as all_employees_count', 'employees' => fn ($q) => $q->where('is_active', true)])->orderBy('name')->get();
 
-        return view('departments.index', compact('departments'));
+        // Manager tiap departemen (penyetuju pengajuan karyawannya) & yang sudah hadir hari ini.
+        $managers = Employee::where('is_active', true)
+            ->whereHas('user', fn ($u) => $u->where('role', 'manager_department')->where('is_active', true))
+            ->get(['department_id', 'name'])
+            ->groupBy('department_id')
+            ->map(fn ($rows) => $rows->pluck('name')->all());
+        $presentToday = Attendance::onDate(Carbon::now(config('app.schedule_timezone'))->toDateString())
+            ->counted()
+            ->whereNotNull('check_in_at')
+            ->join('employees', 'employees.id', '=', 'attendances.employee_id')
+            ->where('employees.is_active', true)
+            ->selectRaw('employees.department_id, COUNT(*) as total')
+            ->groupBy('employees.department_id')
+            ->pluck('total', 'employees.department_id');
+
+        return view('departments.index', compact('departments', 'managers', 'presentToday'));
     }
 
     public function create(): View
