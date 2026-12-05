@@ -1,6 +1,6 @@
-@props(['current', 'counts', 'route'])
+@props(['current', 'counts', 'route', 'tabs' => null])
 {{-- Tab status pengajuan dengan jumlah; "Menunggu" diberi penanda merah bila ada isinya. --}}
-@php($tabs = ['pending' => 'Menunggu', 'approved' => 'Disetujui', 'rejected' => 'Ditolak', 'all' => 'Semua'])
+@php($tabs ??= ['pending' => 'Menunggu', 'approved' => 'Disetujui', 'rejected' => 'Ditolak', 'all' => 'Semua'])
 <nav class="rise rise-1 mb-4 flex flex-wrap gap-2" aria-label="Status">
     @foreach ($tabs as $value => $label)
         @php($n = $value === 'all' ? collect($counts)->sum() : (int) ($counts[$value] ?? 0))

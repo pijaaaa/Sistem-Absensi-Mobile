@@ -23,9 +23,18 @@ class ReportController extends Controller
     {
         $filters = $this->filters($request);
         $recap = $this->report->recap($filters);
+        // Total periode untuk kartu ringkasan (semua karyawan yang cocok filter, bukan hanya halaman ini).
+        $totals = collect(['hadir', 'telat', 'alfa', 'cuti', 'sakit', 'izin', 'dinas'])
+            ->mapWithKeys(fn ($key) => [$key => 0])->all();
+        foreach ($this->report->all($filters) as $employee) {
+            foreach ($totals as $key => $_) {
+                $totals[$key] += $employee->stats[$key];
+            }
+        }
 
         return view('reports.index', [
             'recap' => $recap,
+            'totals' => $totals,
             'filters' => $filters,
             'departments' => Department::orderBy('name')->get(),
             'locations' => WorkLocation::orderBy('name')->get(),

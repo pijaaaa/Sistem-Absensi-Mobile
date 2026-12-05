@@ -156,6 +156,21 @@ class AdminPagesTest extends TestCase
         $this->get("/leave-requests/{$leave->id}/attachment")->assertOk();
     }
 
+    public function test_review_shows_reasons_and_report_shows_totals(): void
+    {
+        $budi = $this->makeEmployeeUser('karyawan', \App\Models\Department::create(['name' => 'Teknologi']), ['name' => 'Budi Offline']);
+        \App\Models\Attendance::create([
+            'employee_id' => $budi->employee->id, 'date' => '2026-11-26',
+            'check_in_at' => Carbon::create(2026, 11, 26, 14, 44, 0, 'Asia/Jakarta'),
+            'is_offline' => true, 'review_flag' => true, 'time_trust' => 'suspect', 'face_score_server' => 0.64,
+        ]);
+
+        $this->get('/review')->assertOk()
+            ->assertSee('Budi Offline')->assertSee('Absen offline')->assertSee('Waktu di HP tidak bisa dipastikan')
+            ->assertSee('Perangkat tidak terdaftar')->assertSee('64%');
+        $this->get('/reports?from=2026-11-01&to=2026-11-30')->assertOk()->assertSee('Hari hadir')->assertSee('Budi Offline');
+    }
+
     public function test_sidebar_has_monitoring_and_no_duplicate_settings_pages(): void
     {
         $this->get('/dashboard')->assertOk()
