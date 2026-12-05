@@ -20,10 +20,11 @@ class NotificationService
     public function approversFor(Employee $requester): Collection
     {
         if ($requester->user?->role->value === 'manager_department') {
-            return User::where('role', 'hr')->get();
+            return User::where('role', 'hr')->where('is_active', true)->get();
         }
 
         return User::where('role', 'manager_department')
+            ->where('is_active', true)
             ->whereHas('employee', fn ($q) => $q->where('department_id', $requester->department_id))
             ->get();
     }

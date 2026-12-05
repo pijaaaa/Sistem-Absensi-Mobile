@@ -100,8 +100,14 @@ class PermissionService
 
     public function flushAll(): void
     {
-        // ponytail: coarse flush; per-key invalidation once cache volume matters.
-        Cache::flush();
+        // Hanya cache izin & menu: Cache::flush() ikut menghapus throttle login, token FCM, dll.
+        Cache::forget('perms:all');
+        foreach (\App\Enums\Role::cases() as $role) {
+            Cache::forget("perms:role:{$role->value}");
+            foreach (\App\Enums\Platform::cases() as $platform) {
+                Cache::forget("menus:{$platform->value}:{$role->value}");
+            }
+        }
     }
 
     public function flushRole(string $role): void

@@ -9,6 +9,7 @@ use App\Models\LatenessRule;
 use App\Models\LeaveRequest;
 use App\Models\WorkSchedule;
 use Carbon\Carbon;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
@@ -45,22 +46,27 @@ class AttendanceService
         $start = Carbon::parse($date.' '.$schedule->start_time, $schedule->timezone);
         $late = $this->lateness->evaluate($now, $start, LatenessRule::orderBy('from_minute')->get());
 
-        $attendance = $employee->attendances()->create([
-            'date' => $date,
-            'check_in_at' => $now,
-            'in_lat' => $data['lat'],
-            'in_lng' => $data['lng'],
-            'location_id' => $employee->work_location_id,
-            'late_minutes' => $late->minutes,
-            'late_level' => $late->color ?? 'green',
-            'is_dinas' => $isDinas,
-            'client_uuid' => $data['client_uuid'] ?? null,
-            'device_id' => $device->id,
-            'is_backup_device' => $device->type === 'backup',
-            'approval_status' => $device->type === 'backup' ? 'pending' : 'none',
-            'face_score_local' => $data['face_score_local'] ?? null,
-            'face_score_server' => $faceScoreServer,
-        ]);
+        try {
+            $attendance = $employee->attendances()->create([
+                'date' => $date,
+                'check_in_at' => $now,
+                'in_lat' => $data['lat'],
+                'in_lng' => $data['lng'],
+                'location_id' => $employee->work_location_id,
+                'late_minutes' => $late->minutes,
+                'late_level' => $late->level(),
+                'is_dinas' => $isDinas,
+                'client_uuid' => $data['client_uuid'] ?? null,
+                'device_id' => $device->id,
+                'is_backup_device' => $device->type === 'backup',
+                'approval_status' => $device->type === 'backup' ? 'pending' : 'none',
+                'face_score_local' => $data['face_score_local'] ?? null,
+                'face_score_server' => $faceScoreServer,
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            // Dua absen masuk bersamaan (ketuk dobel/retry): yang kedua kalah di index unik.
+            throw ValidationException::withMessages(['attendance' => 'Sudah absen hari ini.']);
+        }
 
         return ['attendance' => $attendance, 'dinas' => $isDinas];
     }

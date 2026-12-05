@@ -100,7 +100,7 @@ class LeaveRequestController extends Controller
             return $this->error('Profil karyawan tidak ditemukan.');
         }
 
-        $balance = $this->service->balanceFor($employee, (int) now()->year);
+        $balance = $this->service->balanceFor($employee, $this->service->currentYear());
 
         return response()->json([
             'success' => true,

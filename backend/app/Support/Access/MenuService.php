@@ -48,6 +48,6 @@ class MenuService
 
     public function flushAll(): void
     {
-        Cache::flush();
+        $this->permissions->flushAll();
     }
 }

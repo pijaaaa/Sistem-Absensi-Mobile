@@ -14,7 +14,7 @@ class AttendanceMonitoringController extends Controller
 {
     public function index(Request $request): View
     {
-        $date = Carbon::parse($request->input('date', now()->toDateString()))->toDateString();
+        $date = Carbon::parse($request->input('date', now(config('app.schedule_timezone'))->toDateString()))->toDateString();
         $departmentId = $request->integer('department_id') ?: null;
         $employees = Employee::with(['user', 'department', 'workLocation'])
             ->where('is_active', true)

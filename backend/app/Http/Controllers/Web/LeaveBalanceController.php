@@ -15,7 +15,7 @@ class LeaveBalanceController extends Controller
 {
     public function index(Request $request): View
     {
-        $year = (int) $request->input('year', now()->year);
+        $year = (int) $request->input('year', now(config('app.schedule_timezone'))->year);
         $employees = Employee::with(['department', 'user'])
             ->where('is_active', true)
             ->orderBy('name')

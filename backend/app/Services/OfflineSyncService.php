@@ -20,6 +20,7 @@ class OfflineSyncService
         private LatenessService $lateness,
         private DinasService $dinas,
         private Face\FaceServiceClient $face,
+        private EarlyLeaveService $earlyLeave,
     ) {}
 
     public function serverTime(int $userId): array
@@ -130,7 +131,10 @@ class OfflineSyncService
 
         $insideArea = $isDinas || $this->insideArea($employee, (float) $item['lat'], (float) $item['lng']);
 
-        $reviewFlag = $timeSuspect || ! $insideArea || $device === null || $replacesAbsent;
+        // Hari libur: jalur online menolak, offline tidak bisa menolak → wajib review.
+        $offDay = $item['type'] === 'in' && ! $this->schedule->isWorkday($recomputed);
+
+        $reviewFlag = $timeSuspect || ! $insideArea || $device === null || $replacesAbsent || $offDay;
 
         if ($isUpdate && $existing->review_flag) {
             $reviewFlag = true;
@@ -170,18 +174,29 @@ class OfflineSyncService
                 'in_lng' => $item['lng'],
                 'location_id' => $employee->work_location_id,
                 'late_minutes' => $late?->minutes ?? 0,
-                'late_level' => $late?->color ?? 'green',
+                'late_level' => $late?->level() ?? 'green',
             ];
         } else {
             $attributes += [
                 'check_out_at' => $recomputed,
                 'out_lat' => $item['lat'],
                 'out_lng' => $item['lng'],
+                'early_leave_minutes' => $schedule
+                    ? $this->earlyLeave->minutes($recomputed, Carbon::parse($date.' '.$schedule->end_time, $tz))
+                    : 0,
             ];
         }
 
         if ($isUpdate) {
+            // Absen pulang hanya mengisi kolom pulang: perangkat, status approval,
+            // dinas & skor wajah tetap milik absen masuk.
             unset(
+                $attributes['device_id'],
+                $attributes['is_backup_device'],
+                $attributes['approval_status'],
+                $attributes['is_dinas'],
+                $attributes['face_score_local'],
+                $attributes['face_score_server'],
                 $attributes['date'],
                 $attributes['client_uuid'],
                 $attributes['check_in_at'],

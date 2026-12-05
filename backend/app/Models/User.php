@@ -63,6 +63,8 @@ class User extends Authenticatable
         static::updated(function (User $user) {
             if ($user->wasChanged('is_active') && ! $user->is_active) {
                 $user->tokens()->delete();
+                // Push ke HP mantan pengguna juga berhenti.
+                $user->pushTokens()->delete();
             }
         });
     }

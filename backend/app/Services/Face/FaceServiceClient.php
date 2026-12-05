@@ -3,6 +3,8 @@
 namespace App\Services\Face;
 
 use App\Exceptions\FaceException;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 
@@ -18,12 +20,7 @@ class FaceServiceClient
      */
     public function embed(string $imageBytes, string $filename = 'photo.jpg'): array
     {
-        $response = Http::withHeaders(['x-face-secret' => $this->secret])
-            ->timeout(20)
-            ->attach('image', $imageBytes, $filename)
-            ->post("$this->url/embed");
-
-        return $this->handle($response);
+        return $this->handle(fn () => $this->request($imageBytes, $filename)->post("$this->url/embed"));
     }
 
     /**
@@ -32,21 +29,31 @@ class FaceServiceClient
      */
     public function verify(string $imageBytes, array $embedding, string $filename = 'photo.jpg'): array
     {
-        $response = Http::withHeaders(['x-face-secret' => $this->secret])
-            ->timeout(20)
-            ->attach('image', $imageBytes, $filename)
-            ->post("$this->url/verify", [
-                'embedding' => json_encode($embedding),
-            ]);
+        return $this->handle(fn () => $this->request($imageBytes, $filename)->post("$this->url/verify", [
+            'embedding' => json_encode($embedding),
+        ]));
+    }
 
-        return $this->handle($response);
+    private function request(string $imageBytes, string $filename): PendingRequest
+    {
+        return Http::withHeaders(['x-face-secret' => $this->secret])
+            ->timeout(20)
+            ->attach('image', $imageBytes, $filename);
     }
 
     /**
+     * @param  callable(): Response  $send
      * @return array<string, mixed>
      */
-    private function handle(Response $response): array
+    private function handle(callable $send): array
     {
+        try {
+            $response = $send();
+        } catch (ConnectionException $e) {
+            // Layanan wajah mati/timeout → 502 yang sama dengan error HTTP-nya.
+            throw new FaceException('face_service_error', 'Face-service tidak dapat dihubungi.', 502);
+        }
+
         if ($response->successful()) {
             return $response->json();
         }

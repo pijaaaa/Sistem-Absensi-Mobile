@@ -45,8 +45,10 @@ class SummaryService
                 $timezone = $workSchedule->timezone ?: config('app.timezone', 'Asia/Jakarta');
                 $now = Carbon::now($timezone);
 
-                // Hari sebelum karyawan dibuat bukan alfa.
-                $cursor = $start->copy()->max($this->joinedOn($employee) ?? $start);
+                // Tanggal dibanding sebagai string di zona jadwal (cursor = tanggal tanpa jam).
+                $today = $now->toDateString();
+                $joined = $this->joinedOn($employee);
+                $cursor = $start->copy();
                 $attendanceByDate = $attendances->keyBy(fn($a) => $a->date->toDateString());
 
                 $maxIterations = 31;
@@ -55,12 +57,14 @@ class SummaryService
                 while ($cursor->lessThanOrEqualTo($end) && $iterations < $maxIterations) {
                     $iterations++;
 
-                    if ($cursor->isAfter($now->copy()->startOfDay())) {
+                    $dateKey = $cursor->toDateString();
+
+                    // Hari mendatang & hari bergabung (atau sebelumnya) bukan alfa.
+                    if ($dateKey > $today || ($joined !== null && $dateKey <= $joined)) {
                         $cursor->addDay();
                         continue;
                     }
 
-                    $dateKey = $cursor->toDateString();
                     $att = $attendanceByDate->get($dateKey);
 
                     if ($this->schedule->isWorkday($cursor) &&
@@ -72,11 +76,9 @@ class SummaryService
                         );
 
                         if (!$hasLeave) {
-                            $isPast = $cursor->isBefore($now->copy()->startOfDay());
-
-                            if ($isPast) {
+                            if ($dateKey < $today) {
                                 $autoAlfa++;
-                            } elseif ($cursor->isToday()) {
+                            } else {
                                 try {
                                     $endTime = Carbon::parse($cursor->toDateString() . ' ' . $workSchedule->end_time, $timezone);
                                     if ($now->isAfter($endTime)) {
@@ -179,12 +181,14 @@ class SummaryService
         return $days;
     }
 
-    private function joinedOn(Employee $employee): ?Carbon
+    /** Tanggal bergabung (Y-m-d, zona jadwal); hari itu sendiri tidak dihitung alfa, sama dengan MarkAbsentees. */
+    private function joinedOn(Employee $employee): ?string
     {
-        return $employee->created_at?->copy()->startOfDay();
+        return $employee->created_at
+            ?->copy()->setTimezone(config('app.schedule_timezone'))->toDateString();
     }
 
-    private function dayStatus(Carbon $day, ?Attendance $attendance, ?LeaveRequest $leave, ?Carbon $joined = null): string
+    private function dayStatus(Carbon $day, ?Attendance $attendance, ?LeaveRequest $leave, ?string $joined = null): string
     {
         if ($attendance && $attendance->check_in_at) {
             return match (true) {
@@ -206,7 +210,7 @@ class SummaryService
             return 'libur';
         }
 
-        if ($joined && $day->lt($joined)) {
+        if ($joined !== null && $day->toDateString() <= $joined) {
             return 'kosong';
         }
 
@@ -217,11 +221,11 @@ class SummaryService
                 $timezone = $workSchedule->timezone ?: config('app.timezone', 'Asia/Jakarta');
                 $now = Carbon::now($timezone);
 
-                if ($day->isBefore($now->copy()->startOfDay())) {
+                if ($day->toDateString() < $now->toDateString()) {
                     return 'alfa';
                 }
 
-                if ($day->isToday()) {
+                if ($day->toDateString() === $now->toDateString()) {
                     try {
                         $endTime = Carbon::parse($day->toDateString() . ' ' . $workSchedule->end_time, $timezone);
                         if ($now->isAfter($endTime)) {

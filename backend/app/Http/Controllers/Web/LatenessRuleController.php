@@ -24,7 +24,7 @@ class LatenessRuleController extends Controller
             'rules' => ['required', 'array'],
             'rules.*.label' => ['required', 'string', 'max:50'],
             'rules.*.from_minute' => ['required', 'integer', 'min:0'],
-            'rules.*.to_minute' => ['nullable', 'integer', 'min:0'],
+            'rules.*.to_minute' => ['nullable', 'integer', 'min:0', 'gte:rules.*.from_minute'],
             'rules.*.color' => ['required', 'string', 'max:20'],
             'rules.*.is_counted_late' => ['nullable'],
         ]);

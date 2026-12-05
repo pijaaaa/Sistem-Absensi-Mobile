@@ -65,7 +65,7 @@ class SettingController extends Controller
             'rules' => ['required', 'array'],
             'rules.*.label' => ['required', 'string', 'max:50'],
             'rules.*.from_minute' => ['required', 'integer', 'min:0'],
-            'rules.*.to_minute' => ['nullable', 'integer', 'min:0'],
+            'rules.*.to_minute' => ['nullable', 'integer', 'min:0', 'gte:rules.*.from_minute'],
             'rules.*.color' => ['required', 'string', 'max:20'],
             'rules.*.is_counted_late' => ['nullable'],
         ], [
@@ -100,6 +100,13 @@ class SettingController extends Controller
             'notif_summary_minute' => 'Menit ringkasan manager',
             'notif_retention_days' => 'Retensi notifikasi (hari)',
         ];
+
+        // Checkbox yang tidak dicentang tidak terkirim sama sekali → simpan sebagai 0.
+        foreach ($keys as $key) {
+            if (str_ends_with($key, '_enabled')) {
+                $data[$key] = $request->boolean($key) ? 1 : 0;
+            }
+        }
 
         $old = [];
         $new = [];

@@ -216,7 +216,7 @@ class AttendanceReminderService
 
         $count = 0;
 
-        foreach (User::where('role', 'manager_department')->with('employee')->get() as $manager) {
+        foreach (User::where('role', 'manager_department')->where('is_active', true)->with('employee')->get() as $manager) {
             $departmentId = $manager->employee?->department_id;
             if (! $departmentId) {
                 continue;

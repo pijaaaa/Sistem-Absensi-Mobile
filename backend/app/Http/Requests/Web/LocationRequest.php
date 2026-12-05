@@ -32,6 +32,9 @@ class LocationRequest extends FormRequest
             'radius_m' => [Rule::requiredIf($mode === 'point'), 'nullable', 'integer', 'min:1'],
             'polygon_json' => [Rule::requiredIf($mode === 'polygon'), 'nullable', 'array', 'min:3'],
             'polygon_json.*' => ['array', 'size:2'],
+            // Titik [lat, lng] berindeks 0/1 dan numerik (bukan {lat,lng}), agar pusat & geofence benar.
+            'polygon_json.*.0' => ['required', 'numeric', 'between:-90,90'],
+            'polygon_json.*.1' => ['required', 'numeric', 'between:-180,180'],
         ];
     }
 
@@ -42,6 +45,7 @@ class LocationRequest extends FormRequest
             'name.unique' => 'Nama lokasi sudah ada.',
             'radius_m.required' => 'Radius wajib diisi untuk mode point.',
             'polygon_json.min' => 'Polygon minimal 3 titik.',
+            'polygon_json.*.*' => 'Setiap titik polygon harus berupa [lat, lng] angka yang valid.',
         ];
     }
 }

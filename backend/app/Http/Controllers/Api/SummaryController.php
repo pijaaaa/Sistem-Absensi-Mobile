@@ -21,8 +21,8 @@ class SummaryController extends Controller
             return response()->json(['success' => false, 'message' => 'Profil karyawan tidak ditemukan.', 'errors' => (object) []], 422);
         }
 
-        $year = (int) $request->input('year', now()->year);
-        $month = (int) $request->input('month', now()->month);
+        $year = (int) $request->input('year', now(config('app.schedule_timezone'))->year);
+        $month = (int) $request->input('month', now(config('app.schedule_timezone'))->month);
 
         if ($month < 1 || $month > 12) {
             return response()->json(['success' => false, 'message' => 'Bulan tidak valid.', 'errors' => (object) []], 422);
@@ -115,7 +115,7 @@ class SummaryController extends Controller
             return response()->json(['success' => false, 'message' => 'Profil karyawan tidak ditemukan.', 'errors' => (object) []], 422);
         }
 
-        $date = $request->input('date', now()->toDateString());
+        $date = $request->input('date', now(config('app.schedule_timezone'))->toDateString());
         $search = $request->input('search');
 
         $employeesQuery = \App\Models\Employee::where('department_id', $employee->department_id)

@@ -65,7 +65,7 @@ class AttendanceCorrectionService
                 $values = [
                     'check_in_at' => $at,
                     'late_minutes' => $late->minutes,
-                    'late_level' => $late->color ?? 'green',
+                    'late_level' => $late->level(),
                     'is_absent' => false,
                     'location_id' => $employee->work_location_id,
                 ];

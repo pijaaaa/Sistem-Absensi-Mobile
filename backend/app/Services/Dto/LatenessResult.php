@@ -10,4 +10,13 @@ class LatenessResult
         public readonly ?string $color,
         public readonly bool $countedLate,
     ) {}
+
+    /**
+     * Nilai late_level yang disimpan. Aturan yang tidak "dihitung telat" disimpan
+     * sebagai green (toleransi), karena semua rekap menilai telat dari level ini.
+     */
+    public function level(): string
+    {
+        return $this->countedLate ? ($this->color ?? 'red') : 'green';
+    }
 }

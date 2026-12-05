@@ -13,7 +13,7 @@ class HolidayController extends Controller
 {
     public function index(Request $request): View
     {
-        $year = (int) $request->input('year', now()->year);
+        $year = (int) $request->input('year', now(config('app.schedule_timezone'))->year);
         $search = trim((string) $request->input('search', ''));
         $holidays = Holiday::whereYear('date', $year)
             ->when($search !== '', fn ($query) => $query->where('name', 'like', "%{$search}%"))

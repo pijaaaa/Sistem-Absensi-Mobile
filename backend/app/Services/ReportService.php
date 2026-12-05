@@ -12,7 +12,10 @@ use Illuminate\Support\Collection;
 
 class ReportService
 {
-    public function __construct(private LeaveRequestService $leave) {}
+    public function __construct(
+        private LeaveRequestService $leave,
+        private ScheduleService $schedule,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $filters
@@ -84,6 +87,21 @@ class ReportService
             ->get()
             ->groupBy('employee_id');
 
+        // Absen yang ditolak/invalid tidak terhitung hadir; di app hari kerja itu menjadi alfa,
+        // dan job alfa melewatinya karena barisnya sudah ada → hitung di sini.
+        $today = Carbon::now(config('app.schedule_timezone'))->toDateString();
+        $uncountedAlfa = Attendance::query()
+            ->whereIn('employee_id', $ids)
+            ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
+            ->where('is_absent', false)
+            ->where(fn ($q) => $q->where('approval_status', 'rejected')->orWhere('review_status', 'invalid'))
+            ->get(['employee_id', 'date'])
+            ->filter(fn ($a) => $a->date->toDateString() < $today
+                && $this->schedule->isWorkday($a->date)
+                && ! $leaves->get($a->employee_id, collect())
+                    ->contains(fn ($l) => $a->date->betweenIncluded($l->start_date, $l->end_date)))
+            ->countBy('employee_id');
+
         foreach ($employees as $employee) {
             $att = $attendanceStats->get($employee->id);
             $leaveDays = ['cuti' => 0, 'sakit' => 0, 'izin' => 0, 'dinas' => 0];
@@ -96,7 +114,7 @@ class ReportService
                 'hadir' => (int) ($att->hadir ?? 0),
                 'telat' => (int) ($att->telat ?? 0),
                 'total_menit_telat' => (int) ($att->total_menit_telat ?? 0),
-                'alfa' => (int) ($att->alfa ?? 0),
+                'alfa' => (int) ($att->alfa ?? 0) + $uncountedAlfa->get($employee->id, 0),
                 'cuti' => $leaveDays['cuti'],
                 'sakit' => $leaveDays['sakit'],
                 'izin' => $leaveDays['izin'],
@@ -113,11 +131,11 @@ class ReportService
     {
         $from = ! empty($filters['from'])
             ? Carbon::parse($filters['from'])->startOfDay()
-            : Carbon::now()->startOfMonth();
+            : Carbon::now(config('app.schedule_timezone'))->startOfMonth();
 
         $to = ! empty($filters['to'])
             ? Carbon::parse($filters['to'])->endOfDay()
-            : Carbon::now()->endOfDay();
+            : Carbon::now(config('app.schedule_timezone'))->endOfDay();
 
         return [$from, $to];
     }

@@ -26,7 +26,12 @@ class SendPushNotification implements ShouldQueue
         public readonly string $title,
         public readonly string $body,
         public readonly array $data,
+        // Percobaan ulang: hanya token yang gagal sementara, agar HP lain tidak dapat push dobel.
+        public readonly ?array $onlyTokens = null,
+        public readonly int $attempt = 1,
     ) {}
+
+    private const MAX_ATTEMPTS = 3;
 
     public function handle(FcmService $fcm): void
     {
@@ -36,18 +41,32 @@ class SendPushNotification implements ShouldQueue
             return;
         }
 
-        $tokens = $user->pushTokens()->pluck('token')->all();
+        $tokens = $user->pushTokens()->pluck('token')
+            ->when($this->onlyTokens !== null, fn ($c) => $c->intersect($this->onlyTokens))
+            ->values()
+            ->all();
 
         if (empty($tokens)) {
             return;
         }
 
         $invalid = [];
+        $failed = [];
 
         foreach ($tokens as $token) {
-            if ($fcm->sendToOne($token, $this->title, $this->body, $this->data) === 'invalid') {
-                $invalid[] = $token;
-            }
+            match ($fcm->sendToOne($token, $this->title, $this->body, $this->data)) {
+                'invalid' => $invalid[] = $token,
+                'error' => $failed[] = $token,
+                default => null,
+            };
+        }
+
+        // Error sementara FCM (5xx/timeout): coba lagi semenit kemudian.
+        if (! empty($failed) && $this->attempt < self::MAX_ATTEMPTS) {
+            self::dispatch(
+                $this->notificationId, $this->userId, $this->title, $this->body, $this->data,
+                $failed, $this->attempt + 1,
+            )->delay(now()->addMinute());
         }
 
         if (! empty($invalid)) {

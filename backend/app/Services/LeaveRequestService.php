@@ -29,13 +29,16 @@ class LeaveRequestService
 
         if ($data['type'] === 'cuti') {
             $days = $this->workingDays($start, $end);
-            // Cuti yang masih pending sudah "memesan" kuota.
+            // Kuota dipotong dari tahun tanggal mulai (sama dengan approve()); cuti
+            // pending di tahun yang sama sudah "memesan" kuota itu.
+            $year = (int) $start->year;
             $pendingDays = $employee->leaveRequests()
                 ->where('type', 'cuti')
                 ->where('status', 'pending')
+                ->whereYear('start_date', $year)
                 ->get()
                 ->sum(fn (LeaveRequest $r) => $this->workingDays($r->start_date, $r->end_date));
-            $available = max(0, $this->availableBalance($employee) - $pendingDays);
+            $available = max(0, $this->availableBalance($employee, $year) - $pendingDays);
 
             if ($available < $days) {
                 throw ValidationException::withMessages([
@@ -121,9 +124,9 @@ class LeaveRequestService
         return $start->greaterThan($end) ? 0 : $this->workingDays($start, $end);
     }
 
-    public function availableBalance(Employee $employee): int
+    public function availableBalance(Employee $employee, ?int $year = null): int
     {
-        $year = (int) Carbon::now($this->timezone())->year;
+        $year ??= $this->currentYear();
         $balance = $this->balanceFor($employee, $year);
 
         return max(0, $balance->quota - $balance->used);
@@ -167,6 +170,11 @@ class LeaveRequestService
         if ($start->lessThan($today)) {
             throw ValidationException::withMessages(['start_date' => 'Tanggal mulai tidak boleh di masa lalu.']);
         }
+    }
+
+    public function currentYear(): int
+    {
+        return (int) Carbon::now($this->timezone())->year;
     }
 
     private function timezone(): string
