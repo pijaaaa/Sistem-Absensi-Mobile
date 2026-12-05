@@ -28,7 +28,7 @@
                 <td class="px-4 py-2">
                     <x-badge :color="$device->status === 'active' ? 'green' : 'red'">{{ $device->status }}</x-badge>
                 </td>
-                <td class="px-4 py-2">{{ $device->registered_at?->format('d M Y') }}</td>
+                <td class="px-4 py-2">{{ $device->registered_at?->timezone(config('app.schedule_timezone'))->format('d M Y') }}</td>
             </tr>
         @empty
             <tr><td colspan="8" class="px-4 py-6 text-center text-gray-400">Belum ada device.</td></tr>

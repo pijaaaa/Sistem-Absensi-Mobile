@@ -37,7 +37,7 @@
     <x-table :headers="[['label' => 'Waktu'], ['label' => 'Aktor'], ['label' => 'Aksi'], ['label' => 'Entitas']]">
         @forelse ($logs as $log)
             <tr>
-                <td class="px-4 py-2">{{ $log->created_at->format('d M Y H:i') }}</td>
+                <td class="px-4 py-2">{{ $log->created_at->timezone(config('app.schedule_timezone'))->format('d M Y H:i') }}</td>
                 <td class="px-4 py-2 font-semibold text-neutral-dark">{{ $log->actor?->name ?? 'Sistem' }}</td>
                 <td class="px-4 py-2"><x-badge color="blue">{{ $log->action }}</x-badge></td>
                 <td class="px-4 py-2 text-gray-500">{{ class_basename($log->entity_type ?? '') }} #{{ $log->entity_id }}</td>

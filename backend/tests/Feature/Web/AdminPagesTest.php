@@ -1,0 +1,58 @@
+<?php
+
+namespace Tests\Feature\Web;
+
+use App\Models\AuditLog;
+use Carbon\Carbon;
+use Database\Seeders\MenuSeeder;
+use Database\Seeders\ModulePermissionSeeder;
+use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\ScheduleSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\CreatesUsers;
+use Tests\TestCase;
+
+class AdminPagesTest extends TestCase
+{
+    use CreatesUsers, RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed([ModulePermissionSeeder::class, RolePermissionSeeder::class, ScheduleSeeder::class, MenuSeeder::class]);
+        $this->actingAs($this->makeUser('superadmin'));
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
+    public function test_dashboard_renders_from_serialized_cache(): void
+    {
+        // Seperti cache database/redis produksi: nilai diserialisasi, objek tidak boleh.
+        config(['cache.stores.array.serialize' => true]);
+        \Illuminate\Support\Facades\Cache::forgetDriver('array');
+        AuditLog::create(['action' => 'created', 'entity_type' => 'x', 'entity_id' => 1]);
+
+        $this->get('/dashboard')->assertOk();
+        $this->get('/dashboard')->assertOk()->assertSee('created'); // dari cache
+    }
+
+    public function test_audit_log_time_shown_in_wib(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-05 05:22:00', 'UTC'));
+        AuditLog::create(['action' => 'created', 'entity_type' => 'x', 'entity_id' => 1]);
+
+        $this->get('/audit-logs')->assertOk()->assertSee('05 Dec 2026 12:22')->assertDontSee('05 Dec 2026 05:22');
+    }
+
+    public function test_sidebar_has_monitoring_and_no_duplicate_settings_pages(): void
+    {
+        $this->get('/dashboard')->assertOk()
+            ->assertSee('Monitoring Absensi')
+            ->assertDontSee('Jadwal Kerja')
+            ->assertDontSee('Keterlambatan');
+    }
+}

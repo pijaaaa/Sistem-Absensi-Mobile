@@ -68,8 +68,8 @@
         <div class="space-y-3">
             @forelse ($data['activities'] as $activity)
                 <div class="flex items-start justify-between gap-3 text-sm">
-                    <div><p class="font-semibold text-neutral-dark">{{ str_replace('_', ' ', $activity->action) }}</p><p class="text-xs text-gray-500">{{ $activity->actor?->name ?? 'Sistem' }}</p></div>
-                    <span class="whitespace-nowrap text-xs text-gray-400">{{ $activity->created_at?->diffForHumans() }}</span>
+                    <div><p class="font-semibold text-neutral-dark">{{ str_replace('_', ' ', $activity['action']) }}</p><p class="text-xs text-gray-500">{{ $activity['actor'] ?? 'Sistem' }}</p></div>
+                    <span class="whitespace-nowrap text-xs text-gray-400">{{ $activity['created_at'] ? \Carbon\Carbon::parse($activity['created_at'])->diffForHumans() : '' }}</span>
                 </div>
             @empty
                 <p class="text-sm text-gray-400">Belum ada aktivitas.</p>
@@ -102,8 +102,8 @@
     <x-table :headers="[['label' => 'Lokasi'], ['label' => 'Hadir hari ini']]">
         @forelse ($data['perLocation'] as $row)
             <tr>
-                <td class="px-4 py-2">{{ $row['name'] ?? $row->name ?? '' }}</td>
-                <td class="px-4 py-2">{{ $row['total'] ?? $row->total ?? 0 }}</td>
+                <td class="px-4 py-2">{{ $row['name'] ?? '' }}</td>
+                <td class="px-4 py-2">{{ $row['total'] ?? 0 }}</td>
             </tr>
         @empty
             <tr><td colspan="2" class="px-4 py-6 text-center text-gray-400">Belum ada data hari ini.</td></tr>

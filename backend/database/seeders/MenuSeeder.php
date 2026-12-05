@@ -8,14 +8,13 @@ use Illuminate\Database\Seeder;
 
 class MenuSeeder extends Seeder
 {
+    // Jadwal kerja & aturan keterlambatan diatur di halaman Pengaturan (tanpa menu sendiri).
     private const WEB = [
         ['dashboard', 'Dashboard', 'dashboard', 'home'],
-         ['attendance_monitoring', 'Monitoring Absensi', 'attendance-monitoring.index', 'activity'],
+        ['attendance_monitoring', 'Monitoring Absensi', 'attendance-monitoring.index', 'activity'],
         ['employees', 'Karyawan', 'employees.index', 'users'],
         ['departments', 'Department', 'departments.index', 'building'],
         ['locations', 'Lokasi Absen', 'locations.index', 'map-pin'],
-        ['schedule', 'Jadwal Kerja', 'schedule.index', 'clock'],
-        ['lateness', 'Keterlambatan', 'lateness.index', 'alert'],
         ['holidays', 'Tanggal Merah', 'holidays.index', 'calendar'],
         ['leave_quota', 'Jatah Cuti', 'leave-quota.index', 'calendar-days'],
         ['leave_requests', 'Pengajuan', 'leave-requests.index', 'file-text'],

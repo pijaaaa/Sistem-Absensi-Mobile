@@ -63,16 +63,25 @@ class DashboardController extends Controller
                 ->whereNotNull('attendances.check_in_at')
                 ->selectRaw('departments.name as name, COUNT(*) as total')
                 ->groupBy('departments.id', 'departments.name')
-                ->get();
+                ->get()
+                ->map(fn ($row) => (array) $row)
+                ->all();
 
             $attendanceRate = $activeEmployees > 0
                 ? round(($present->count() / $activeEmployees) * 100)
                 : 0;
 
+            // Cache hanya boleh berisi nilai primitif (cache.serializable_classes = false).
             $activities = AuditLog::with('actor:id,name')
                 ->latest()
                 ->limit(5)
-                ->get();
+                ->get()
+                ->map(fn (AuditLog $log) => [
+                    'action' => $log->action,
+                    'actor' => $log->actor?->name,
+                    'created_at' => $log->created_at?->toIso8601String(),
+                ])
+                ->all();
 
             $perLocation = DB::table('attendances')
                 ->join('work_locations', 'work_locations.id', '=', 'attendances.location_id')
@@ -80,7 +89,9 @@ class DashboardController extends Controller
                 ->whereNotNull('attendances.check_in_at')
                 ->selectRaw('work_locations.name as name, COUNT(*) as total')
                 ->groupBy('work_locations.id', 'work_locations.name')
-                ->get();
+                ->get()
+                ->map(fn ($row) => (array) $row)
+                ->all();
 
             return [
                 'active' => $activeEmployees,
