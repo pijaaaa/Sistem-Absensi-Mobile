@@ -82,6 +82,37 @@ class AdminPagesTest extends TestCase
         $this->assertModelMissing($empty);
     }
 
+    public function test_monitoring_shows_status_per_employee(): void
+    {
+        $it = \App\Models\Department::create(['name' => 'Teknologi']);
+        $telat = $this->makeEmployeeUser('karyawan', $it, ['name' => 'Budi Telat']);
+        $cuti = $this->makeEmployeeUser('karyawan', $it, ['name' => 'Citra Cuti']);
+        $this->makeEmployeeUser('karyawan', $it, ['name' => 'Dodi Belum']);
+        \App\Models\Attendance::create([
+            'employee_id' => $telat->employee->id, 'date' => '2026-12-04',
+            'check_in_at' => Carbon::create(2026, 12, 4, 8, 30, 0, 'Asia/Jakarta'), 'late_minutes' => 30, 'late_level' => 'red',
+        ]);
+        \App\Models\LeaveRequest::create([
+            'employee_id' => $cuti->employee->id, 'type' => 'cuti', 'status' => 'approved',
+            'start_date' => '2026-12-04', 'end_date' => '2026-12-04',
+        ]);
+
+        // Jumat 4 Des (hari kerja) vs Sabtu 5 Des (libur).
+        $this->get('/attendance-monitoring?date=2026-12-04')->assertOk()
+            ->assertSee('Telat 30 menit')->assertSee('08:30')->assertSee('Cuti')->assertSee('Belum absen');
+        $this->get('/attendance-monitoring?date=2026-12-05')->assertOk()->assertSee('Libur')->assertDontSee('Telat 30 menit');
+    }
+
+    public function test_employee_quick_filter_without_face(): void
+    {
+        $it = \App\Models\Department::create(['name' => 'Teknologi']);
+        $withFace = $this->makeEmployeeUser('karyawan', $it, ['name' => 'Sudah Daftar']);
+        $this->makeEmployeeUser('karyawan', $it, ['name' => 'Belum Daftar']);
+        \App\Models\FaceTemplate::create(['employee_id' => $withFace->employee->id, 'embedding' => array_fill(0, 128, 0.1), 'model_version' => 'x']);
+
+        $this->get('/employees?status=aktif&face=belum')->assertOk()->assertSee('Belum Daftar')->assertDontSee('Sudah Daftar');
+    }
+
     public function test_sidebar_has_monitoring_and_no_duplicate_settings_pages(): void
     {
         $this->get('/dashboard')->assertOk()

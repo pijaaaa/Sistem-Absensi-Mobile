@@ -23,6 +23,7 @@ class EmployeeController extends Controller
             'department_id' => ['nullable', 'integer'],
             'role' => ['nullable', 'in:karyawan,manager_department,hr'],
             'status' => ['nullable', 'in:aktif,nonaktif'],
+            'face' => ['nullable', 'in:terdaftar,belum'],
         ]);
 
         $employees = Employee::with(['department', 'workLocation', 'user'])
@@ -36,6 +37,7 @@ class EmployeeController extends Controller
             ->when($filters['department_id'] ?? null, fn ($q, $id) => $q->where('department_id', $id))
             ->when($filters['role'] ?? null, fn ($q, $role) => $q->whereHas('user', fn ($u) => $u->where('role', $role)))
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('is_active', $status === 'aktif'))
+            ->when($filters['face'] ?? null, fn ($q, $face) => $face === 'terdaftar' ? $q->has('faceTemplates') : $q->doesntHave('faceTemplates'))
             ->orderBy('name')
             ->paginate(20)
             ->withQueryString();
@@ -44,6 +46,12 @@ class EmployeeController extends Controller
             'employees' => $employees,
             'departments' => Department::orderBy('name')->get(['id', 'name']),
             'filters' => $filters,
+            // Ringkasan seluruh karyawan (tidak ikut filter) untuk chip filter cepat.
+            'stats' => [
+                'aktif' => Employee::where('is_active', true)->count(),
+                'nonaktif' => Employee::where('is_active', false)->count(),
+                'belum_wajah' => Employee::where('is_active', true)->doesntHave('faceTemplates')->count(),
+            ],
         ]);
     }
 

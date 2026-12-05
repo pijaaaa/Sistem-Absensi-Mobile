@@ -11,7 +11,23 @@
     @endcan
 </x-page-header>
 
-<div class="overflow-hidden card">
+@php($quick = [
+    ['label' => 'Semua', 'params' => [], 'count' => $stats['aktif'] + $stats['nonaktif'], 'tone' => 'bg-white text-neutral-dark ring-line'],
+    ['label' => 'Aktif', 'params' => ['status' => 'aktif'], 'count' => $stats['aktif'], 'tone' => 'bg-status-ok-soft text-status-ok ring-status-ok/30'],
+    ['label' => 'Nonaktif', 'params' => ['status' => 'nonaktif'], 'count' => $stats['nonaktif'], 'tone' => 'bg-status-off-soft text-muted ring-status-off/40'],
+    ['label' => 'Belum daftar wajah', 'params' => ['status' => 'aktif', 'face' => 'belum'], 'count' => $stats['belum_wajah'], 'tone' => 'bg-status-warn-soft text-status-warn ring-status-warn/30'],
+])
+<div class="rise rise-1 mb-4 flex flex-wrap gap-2">
+    @foreach ($quick as $chip)
+        @php($on = collect($filters)->only(['status', 'face'])->filter()->all() == $chip['params'])
+        <a href="{{ route('employees.index', $chip['params']) }}"
+            class="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-medium transition-shadow {{ $on ? 'bg-primary text-white ring-1 ring-primary' : $chip['tone'].' ring-1 hover:shadow-[0_2px_8px_-2px_rgba(16,36,27,0.2)]' }}">
+            {{ $chip['label'] }} <span class="font-semibold tabular-nums {{ $on ? 'text-white/80' : '' }}">{{ $chip['count'] }}</span>
+        </a>
+    @endforeach
+</div>
+
+<div class="card rise rise-2 overflow-hidden">
     <form method="GET" data-auto-filter class="flex flex-wrap items-center gap-2 border-b border-line p-3">
         <label class="relative min-w-56 flex-1">
             <span class="sr-only">Cari</span>
@@ -38,6 +54,9 @@
             <option value="aktif" @selected(($filters['status'] ?? null) === 'aktif')>Aktif</option>
             <option value="nonaktif" @selected(($filters['status'] ?? null) === 'nonaktif')>Nonaktif</option>
         </select>
+        @if (! empty($filters['face']))
+            <input type="hidden" name="face" value="{{ $filters['face'] }}">
+        @endif
         <button type="submit" class="btn btn-secondary">Terapkan</button>
         <span class="ml-auto text-sm tabular-nums text-muted">{{ $employees->total() }} karyawan</span>
     </form>
@@ -46,8 +65,16 @@
         @forelse ($employees as $employee)
             <tr>
                 <td>
-                    <p class="font-medium text-neutral-dark">{{ $employee->name }}</p>
-                    <p class="text-xs text-muted">{{ $employee->user?->email }}</p>
+                    <div class="flex items-center gap-3">
+                        <span @class(['flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
+                            'bg-primary-soft text-primary' => $employee->is_active, 'bg-status-off-soft text-muted' => ! $employee->is_active])>
+                            {{ \Illuminate\Support\Str::of($employee->name)->explode(' ')->take(2)->map(fn ($w) => \Illuminate\Support\Str::substr($w, 0, 1))->implode('') }}
+                        </span>
+                        <div class="min-w-0">
+                            <p class="font-medium text-neutral-dark">{{ $employee->name }}</p>
+                            <p class="text-xs text-muted">{{ $employee->user?->email }}</p>
+                        </div>
+                    </div>
                 </td>
                 <td class="whitespace-nowrap tabular-nums text-muted">{{ $employee->nip }}</td>
                 <td class="whitespace-nowrap">{{ $employee->department?->name ?? '-' }}</td>
