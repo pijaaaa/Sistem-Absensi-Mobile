@@ -15,7 +15,7 @@ class ModulePermissionSeeder extends Seeder
     private const MODULES = [
         'dashboard' => ['Dashboard', 'web', []],
         'employees' => ['Karyawan', 'both', []],
-        'departments' => ['Department', 'both', []],
+        'departments' => ['Departemen', 'both', []],
         'locations' => ['Lokasi Absen', 'web', []],
         'schedule' => ['Jadwal Kerja', 'web', []],
         'lateness' => ['Keterlambatan', 'web', []],
@@ -27,7 +27,7 @@ class ModulePermissionSeeder extends Seeder
         'attendance_monitoring' => ['Monitoring Absensi', 'web', []],
         'attendance_reports' => ['Laporan Absensi', 'web', ['export']],
         'review' => ['Perlu Review', 'web', []],
-        'devices' => ['Device', 'web', []],
+        'devices' => ['Perangkat', 'web', []],
         'audit_logs' => ['Audit Log', 'web', []],
         'access' => ['Manajemen Akses', 'web', []],
         'menus' => ['Manajemen Menu', 'web', []],

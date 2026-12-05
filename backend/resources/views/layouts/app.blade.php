@@ -10,7 +10,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('head')
 </head>
-<body class="h-full bg-[#f4f7f5] text-neutral-dark antialiased">
+<body class="h-full bg-surface text-neutral-dark antialiased">
     @yield('body')
     @stack('scripts')
 </body>

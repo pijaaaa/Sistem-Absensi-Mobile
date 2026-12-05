@@ -17,7 +17,7 @@
 @section('content')
 <form method="POST"
     action="{{ $location->exists ? route('locations.update', $location) : route('locations.store') }}"
-    class="max-w-2xl rounded-xl border bg-white p-6"
+    class="max-w-2xl rounded-lg border bg-white p-6"
     x-data="locationForm({
         mode: '{{ old('mode', $location->mode ?? 'point') }}',
         lat: {{ old('lat', $location->lat ?? -6.2) }},
@@ -32,45 +32,45 @@
 
     <div class="mb-4">
             <label for="mode" class="mb-1 block text-sm font-medium">Mode Lokasi</label>
-        <select id="mode" name="mode" autocomplete="off" x-model="mode" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+        <select id="mode" name="mode" autocomplete="off" x-model="mode" class="w-full rounded-lg border border-line px-3 py-2 text-sm">
             <option value="point">Point + Radius</option>
             <option value="polygon">Polygon</option>
             <option value="off">Tanpa Lokasi (off)</option>
         </select>
-        @error('mode') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+        @error('mode') <p class="mt-1 text-xs text-status-bad">{{ $message }}</p> @enderror
     </div>
 
     <div x-show="mode === 'point'" class="grid grid-cols-3 gap-3">
         <div class="mb-4">
             <label for="lat" class="mb-1 block text-sm font-medium">Latitude</label>
             <input id="lat" type="number" step="any" name="lat" autocomplete="off" x-model.number="lat"
-                class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
-            @error('lat') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                class="w-full rounded-lg border border-line px-3 py-2 text-sm">
+            @error('lat') <p class="mt-1 text-xs text-status-bad">{{ $message }}</p> @enderror
         </div>
         <div class="mb-4">
             <label for="lng" class="mb-1 block text-sm font-medium">Longitude</label>
             <input id="lng" type="number" step="any" name="lng" autocomplete="off" x-model.number="lng"
-                class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
-            @error('lng') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                class="w-full rounded-lg border border-line px-3 py-2 text-sm">
+            @error('lng') <p class="mt-1 text-xs text-status-bad">{{ $message }}</p> @enderror
         </div>
         <div class="mb-4">
             <label for="radius_m" class="mb-1 block text-sm font-medium">Radius (m)</label>
             <input id="radius_m" type="number" name="radius_m" autocomplete="off" x-model.number="radius"
-                class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
-            @error('radius_m') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                class="w-full rounded-lg border border-line px-3 py-2 text-sm">
+            @error('radius_m') <p class="mt-1 text-xs text-status-bad">{{ $message }}</p> @enderror
         </div>
     </div>
 
     <div x-show="mode === 'polygon'" class="mb-4">
         <input type="hidden" name="polygon_json" :value="polygonJson">
-        <p class="mb-1 text-sm text-gray-500">Gambar polygon minimal 3 titik di peta.</p>
-        @error('polygon_json') <p class="mb-1 text-xs text-red-500">{{ $message }}</p> @enderror
+        <p class="mb-1 text-sm text-muted">Gambar polygon minimal 3 titik di peta.</p>
+        @error('polygon_json') <p class="mb-1 text-xs text-status-bad">{{ $message }}</p> @enderror
     </div>
 
      <div id="map" class="mb-4 rounded-lg border {{ old('mode', $location->mode ?? 'point') === 'off' ? 'hidden' : '' }}" :class="mode === 'off' ? 'hidden' : ''"></div>
 
     <div class="flex gap-2">
-        <button type="submit" class="rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800">Simpan</button>
+        <button type="submit" class="btn btn-primary">Simpan</button>
         <a href="{{ route('locations.index') }}" class="rounded-lg border px-4 py-2 text-sm">Batal</a>
     </div>
 </form>

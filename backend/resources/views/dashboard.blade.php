@@ -18,21 +18,20 @@
 
 <div class="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
     @foreach ($cards as $card)
-        <div class="rounded-xl border border-[#dce7e0] bg-white p-4 shadow-[0_2px_8px_rgba(16,36,27,0.035)]">
-            <div class="text-[11px] font-semibold leading-4 text-primary/60">{{ $card['label'] }}</div>
+        <div class="rounded-lg border border-line bg-white p-4">
+            <div class="text-xs font-semibold leading-4 text-primary/60">{{ $card['label'] }}</div>
             <div class="mt-1 flex items-center gap-2">
-                <span class="text-2xl font-extrabold tracking-tight text-neutral-dark">{{ $card['value'] }}</span>
+                <span class="text-xl font-semibold text-neutral-dark">{{ $card['value'] }}</span>
                 <x-badge :color="$card['color']">{{ $card['label'] }}</x-badge>
             </div>
         </div>
     @endforeach
 </div>
 
-<div class="mb-4 rounded-xl border border-[#dce7e0] bg-primary p-5 text-white shadow-[0_2px_8px_rgba(16,36,27,0.08)]">
+<div class="mb-4 rounded-lg border border-line bg-primary p-5 text-white">
     <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-            <p class="text-xs font-semibold uppercase tracking-[0.16em] text-white/60">Perlu perhatian</p>
-            <h3 class="mt-1 text-lg font-bold">Approval kehadiran device cadangan</h3>
+            <h3 class="mt-1 text-lg font-medium">Approval kehadiran perangkat cadangan</h3>
             <p class="mt-1 text-sm text-white/70">{{ $data['pendingApprovals'] }} absensi menunggu keputusan.</p>
         </div>
         @can('attendance_approval.view')
@@ -42,63 +41,61 @@
 </div>
 
 <div class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-3">
-    <div class="rounded-xl border border-[#dce7e0] bg-white p-5 shadow-[0_2px_8px_rgba(16,36,27,0.035)] md:col-span-2">
+    <div class="rounded-lg border border-line bg-white p-5 md:col-span-2">
         <div class="flex items-center justify-between">
             <div>
-                <p class="text-xs font-semibold uppercase tracking-[0.16em] text-primary/50">Kinerja hari ini</p>
-                <h3 class="mt-1 text-lg font-bold text-neutral-dark">Persentase kehadiran</h3>
+                <h3 class="mt-1 text-lg font-medium text-neutral-dark">Persentase kehadiran</h3>
             </div>
-            <span class="text-3xl font-extrabold text-primary">{{ $data['attendanceRate'] }}%</span>
+            <span class="text-3xl font-semibold text-primary">{{ $data['attendanceRate'] }}%</span>
         </div>
         <div class="mt-4 h-2 overflow-hidden rounded-full bg-[#e8f0eb]"><div class="h-full rounded-full bg-primary" style="width: {{ $data['attendanceRate'] }}%"></div></div>
-        <p class="mt-2 text-xs text-gray-500">{{ $data['hadir'] }} dari {{ $data['active'] }} karyawan aktif sudah hadir.</p>
+        <p class="mt-2 text-xs text-muted">{{ $data['hadir'] }} dari {{ $data['active'] }} karyawan aktif sudah hadir.</p>
     </div>
-    <div class="rounded-xl border border-[#dce7e0] bg-white p-5 shadow-[0_2px_8px_rgba(16,36,27,0.035)]">
-        <p class="text-xs font-semibold uppercase tracking-[0.16em] text-primary/50">Aksi cepat</p>
+    <div class="rounded-lg border border-line bg-white p-5">
         <div class="mt-3 grid gap-2 text-sm font-semibold">
-            @can('employees.create')<a href="{{ route('employees.create') }}" class="rounded-lg bg-[#f1f7f3] px-3 py-2 text-primary hover:bg-[#e3f0e8]">+ Tambah karyawan</a>@endcan
-            @can('attendance_approval.view')<a href="{{ route('attendance-approval.index') }}" class="rounded-lg bg-[#f1f7f3] px-3 py-2 text-primary hover:bg-[#e3f0e8]">+ Tinjau approval</a>@endcan
+            @can('employees.create')<a href="{{ route('employees.create') }}" class="flex items-center gap-2 rounded-lg px-3 py-2 text-primary hover:bg-surface"><x-icon name="plus" :size="16" />Tambah karyawan</a>@endcan
+            @can('attendance_approval.view')<a href="{{ route('attendance-approval.index') }}" class="flex items-center gap-2 rounded-lg px-3 py-2 text-primary hover:bg-surface"><x-icon name="check-circle" :size="16" />Tinjau approval</a>@endcan
         </div>
     </div>
 </div>
 
 <div class="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-    <div class="rounded-xl border border-[#dce7e0] bg-white p-4 shadow-[0_2px_8px_rgba(16,36,27,0.035)]">
+    <div class="rounded-lg border border-line bg-white p-4">
         <h3 class="mb-3 text-sm font-semibold">Aktivitas terbaru</h3>
         <div class="space-y-3">
             @forelse ($data['activities'] as $activity)
                 <div class="flex items-start justify-between gap-3 text-sm">
-                    <div><p class="font-semibold text-neutral-dark">{{ str_replace('_', ' ', $activity['action']) }}</p><p class="text-xs text-gray-500">{{ $activity['actor'] ?? 'Sistem' }}</p></div>
-                    <span class="whitespace-nowrap text-xs text-gray-400">{{ $activity['created_at'] ? \Carbon\Carbon::parse($activity['created_at'])->diffForHumans() : '' }}</span>
+                    <div><p class="font-semibold text-neutral-dark">{{ str_replace('_', ' ', $activity['action']) }}</p><p class="text-xs text-muted">{{ $activity['actor'] ?? 'Sistem' }}</p></div>
+                    <span class="whitespace-nowrap text-xs text-faint">{{ $activity['created_at'] ? \Carbon\Carbon::parse($activity['created_at'])->diffForHumans() : '' }}</span>
                 </div>
             @empty
-                <p class="text-sm text-gray-400">Belum ada aktivitas.</p>
+                <p class="text-sm text-faint">Belum ada aktivitas.</p>
             @endforelse
         </div>
     </div>
-    <div class="rounded-xl border border-[#dce7e0] bg-white p-4 shadow-[0_2px_8px_rgba(16,36,27,0.035)]">
+    <div class="rounded-lg border border-line bg-white p-4">
         <h3 class="mb-3 text-sm font-semibold">Ringkasan status</h3>
         <div class="grid grid-cols-2 gap-3 text-sm">
-            <div class="rounded-lg bg-[#f7faf8] p-3"><span class="text-gray-500">Hadir</span><strong class="mt-1 block text-lg">{{ $data['hadir'] }}</strong></div>
-            <div class="rounded-lg bg-[#f7faf8] p-3"><span class="text-gray-500">Telat</span><strong class="mt-1 block text-lg">{{ $data['telat'] }}</strong></div>
-            <div class="rounded-lg bg-[#f7faf8] p-3"><span class="text-gray-500">Belum absen</span><strong class="mt-1 block text-lg">{{ $data['belum'] }}</strong></div>
-            <div class="rounded-lg bg-[#f7faf8] p-3"><span class="text-gray-500">Cuti/izin</span><strong class="mt-1 block text-lg">{{ $data['cuti'] + $data['izin'] }}</strong></div>
+            <div class="rounded-lg bg-[#f7faf8] p-3"><span class="text-muted">Hadir</span><strong class="mt-1 block text-lg">{{ $data['hadir'] }}</strong></div>
+            <div class="rounded-lg bg-[#f7faf8] p-3"><span class="text-muted">Telat</span><strong class="mt-1 block text-lg">{{ $data['telat'] }}</strong></div>
+            <div class="rounded-lg bg-[#f7faf8] p-3"><span class="text-muted">Belum absen</span><strong class="mt-1 block text-lg">{{ $data['belum'] }}</strong></div>
+            <div class="rounded-lg bg-[#f7faf8] p-3"><span class="text-muted">Cuti/izin</span><strong class="mt-1 block text-lg">{{ $data['cuti'] + $data['izin'] }}</strong></div>
         </div>
     </div>
 </div>
 
 <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-    <div class="rounded-xl border border-[#dce7e0] bg-white p-4 shadow-[0_2px_8px_rgba(16,36,27,0.035)]">
+    <div class="rounded-lg border border-line bg-white p-4">
         <h3 class="mb-2 text-sm font-semibold">Tren Kehadiran 30 Hari</h3>
         <canvas id="trendChart" height="120"></canvas>
     </div>
-    <div class="rounded-xl border border-[#dce7e0] bg-white p-4 shadow-[0_2px_8px_rgba(16,36,27,0.035)]">
-        <h3 class="mb-2 text-sm font-semibold">Kehadiran per Department (hari ini)</h3>
+    <div class="rounded-lg border border-line bg-white p-4">
+        <h3 class="mb-2 text-sm font-semibold">Kehadiran per departemen hari ini</h3>
         <canvas id="deptChart" height="120"></canvas>
     </div>
 </div>
 
-<div class="mt-4 overflow-x-auto rounded-xl border border-[#dce7e0] bg-white shadow-[0_2px_8px_rgba(16,36,27,0.035)]">
+<div class="mt-4 overflow-x-auto rounded-lg border border-line bg-white">
     <x-table :headers="[['label' => 'Lokasi'], ['label' => 'Hadir hari ini']]">
         @forelse ($data['perLocation'] as $row)
             <tr>
@@ -106,7 +103,7 @@
                 <td class="px-4 py-2">{{ $row['total'] ?? 0 }}</td>
             </tr>
         @empty
-            <tr><td colspan="2" class="px-4 py-6 text-center text-gray-400">Belum ada data hari ini.</td></tr>
+            <x-empty-row colspan="2">Belum ada data hari ini</x-empty-row>
          @endforelse
     </x-table>
 </div>

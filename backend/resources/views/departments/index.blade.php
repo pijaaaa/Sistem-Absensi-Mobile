@@ -1,43 +1,43 @@
 @extends('layouts.admin')
 
-@section('title', 'Department')
+@section('title', 'Departemen')
 
 @section('content')
-<div class="mb-4 flex items-center justify-between">
-    <h2 class="text-lg font-semibold">Daftar Department</h2>
+<x-page-header title="Departemen" subtitle="Kelola departemen dan lihat jumlah karyawan di tiap departemen.">
     @can('departments.create')
-        <a href="{{ route('departments.create') }}"
-            class="rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800">Tambah</a>
+        <x-slot:actions>
+            <a href="{{ route('departments.create') }}" class="btn btn-primary"><x-icon name="plus" :size="16" />Tambah Departemen</a>
+        </x-slot:actions>
     @endcan
-</div>
+</x-page-header>
 
-<div class="overflow-x-auto rounded-xl border bg-white">
-    <x-table :headers="[['label' => 'Aksi'], ['label' => 'Nama'], ['label' => 'Jumlah Karyawan']]">
+<div class="overflow-hidden rounded-lg border border-line bg-white">
+    <x-table :headers="[['label' => 'Nama'], ['label' => 'Jumlah Karyawan'], ['label' => '', 'align' => 'right']]">
         @forelse ($departments as $department)
             <tr>
-                <td class="px-4 py-2">
-                    <div class="flex flex-wrap gap-2">
+                <td class="px-4 py-2">{{ $department->name }}</td>
+                <td class="px-4 py-2">{{ $department->employees_count }}</td>
+                <td class="px-4 py-2 text-right">
+                    <div class="flex flex-wrap justify-end gap-1">
                         @can('departments.update')
-                            <a href="{{ route('departments.edit', $department) }}" class="inline-flex rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-white hover:bg-primary/90">Ubah</a>
+                            <a href="{{ route('departments.edit', $department) }}" class="btn btn-sm btn-secondary"><x-icon name="pencil" :size="16" />Ubah</a>
                         @endcan
                         @can('departments.delete')
-                            <x-modal :title="'Hapus ' . $department->name" trigger="Hapus">
-                                <p class="text-sm text-gray-600">Yakin hapus department ini?</p>
+                            <x-modal :title="'Hapus ' . $department->name" trigger="Hapus" trigger-icon="trash">
+                                <p class="text-sm text-muted">Yakin hapus department ini?</p>
                                 <x-slot:actions>
                                     <form method="POST" action="{{ route('departments.destroy', $department) }}">
                                         @csrf @method('DELETE')
-                                        <button class="rounded-lg bg-red-600 px-3 py-1.5 text-sm text-white">Hapus</button>
+                                        <button class="btn btn-danger">Hapus</button>
                                     </form>
                                 </x-slot:actions>
                             </x-modal>
                         @endcan
                     </div>
                 </td>
-                <td class="px-4 py-2">{{ $department->name }}</td>
-                <td class="px-4 py-2">{{ $department->employees_count }}</td>
             </tr>
         @empty
-            <tr><td colspan="3" class="px-4 py-6 text-center text-gray-400">Belum ada data.</td></tr>
+            <x-empty-row colspan="3">Belum ada departemen</x-empty-row>
         @endforelse
     </x-table>
 </div>

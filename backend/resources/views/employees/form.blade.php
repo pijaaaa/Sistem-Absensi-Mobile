@@ -5,7 +5,7 @@
 @section('content')
 <form method="POST"
     action="{{ $employee->exists ? route('employees.update', $employee) : route('employees.store') }}"
-    class="max-w-2xl rounded-xl border bg-white p-6">
+    class="max-w-2xl rounded-lg border bg-white p-6">
     @csrf
     @if ($employee->exists) @method('PUT') @endif
 
@@ -20,37 +20,37 @@
                 class="rounded-lg border px-3 py-1.5 text-sm font-medium hover:bg-gray-50">
                 Buat password acak
             </button>
-            <p id="generated-password-hint" class="hidden text-xs text-gray-600">
+            <p id="generated-password-hint" class="hidden text-xs text-muted">
                 Berikan password ini ke karyawan. Saat login, ia wajib menggantinya
                 @if ($employee->exists) dan semua sesi lamanya akan keluar @endif.
             </p>
         </div>
         <div class="mb-4">
             <label class="mb-1 block text-sm font-medium">Role</label>
-            <select name="role" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+            <select name="role" class="w-full rounded-lg border border-line px-3 py-2 text-sm">
                 <option value="karyawan" @selected(old('role', $employee->user?->role?->value) === 'karyawan')>Karyawan</option>
                 <option value="manager_department" @selected(old('role', $employee->user?->role?->value) === 'manager_department')>Manager Department</option>
                 <option value="hr" @selected(old('role', $employee->user?->role?->value) === 'hr')>HR</option>
             </select>
-            @error('role') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+            @error('role') <p class="mt-1 text-xs text-status-bad">{{ $message }}</p> @enderror
         </div>
         <div class="mb-4">
-            <label class="mb-1 block text-sm font-medium">Department</label>
-            <select name="department_id" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+            <label class="mb-1 block text-sm font-medium">Departemen</label>
+            <select name="department_id" class="w-full rounded-lg border border-line px-3 py-2 text-sm">
                 @foreach ($departments as $department)
                     <option value="{{ $department->id }}" @selected(old('department_id', $employee->department_id) == $department->id)>{{ $department->name }}</option>
                 @endforeach
             </select>
-            @error('department_id') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+            @error('department_id') <p class="mt-1 text-xs text-status-bad">{{ $message }}</p> @enderror
         </div>
         <div class="mb-4">
             <label class="mb-1 block text-sm font-medium">Lokasi Kerja</label>
-            <select name="work_location_id" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+            <select name="work_location_id" class="w-full rounded-lg border border-line px-3 py-2 text-sm">
                 @foreach ($locations as $location)
                     <option value="{{ $location->id }}" @selected(old('work_location_id', $employee->work_location_id) == $location->id)>{{ $location->name }}</option>
                 @endforeach
             </select>
-            @error('work_location_id') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+            @error('work_location_id') <p class="mt-1 text-xs text-status-bad">{{ $message }}</p> @enderror
         </div>
     </div>
 
@@ -60,7 +60,7 @@
     </label>
 
     <div class="flex gap-2">
-        <button type="submit" class="rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800">Simpan</button>
+        <button type="submit" class="btn btn-primary">Simpan</button>
         <a href="{{ route('employees.index') }}" class="rounded-lg border px-4 py-2 text-sm">Batal</a>
     </div>
 </form>
