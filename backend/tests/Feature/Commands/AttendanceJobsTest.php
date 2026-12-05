@@ -76,6 +76,8 @@ class AttendanceJobsTest extends TestCase
     {
         $department = Department::create(['name' => 'A']);
         $karyawanTanpaAbsen = $this->makeEmployeeUser('karyawan', $department);
+        // Sudah terdaftar sebelum tanggal yang ditandai (karyawan baru tidak dialfakan).
+        $karyawanTanpaAbsen->employee->forceFill(['created_at' => '2026-10-01 08:00:00'])->save();
 
         // Ada yang sudah absen.
         $sudahAbsen = $this->makeEmployeeUser('karyawan', $department);

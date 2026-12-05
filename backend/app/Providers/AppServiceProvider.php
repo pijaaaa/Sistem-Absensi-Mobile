@@ -7,7 +7,11 @@ use App\Observers\EmployeeObserver;
 use App\Services\Face\FaceServiceClient;
 use App\Services\FcmService;
 use App\Support\Access\PermissionService;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -30,6 +34,13 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Employee::observe(EmployeeObserver::class);
+
+        // Login: dibatasi per akun+IP (bukan per IP saja), agar karyawan yang berbagi IP
+        // (Wi-Fi kantor, proxy) tidak saling memblokir; batas IP longgar menahan brute force.
+        RateLimiter::for('login', fn (Request $request) => [
+            Limit::perMinute(6)->by('login:'.Str::lower((string) $request->input('login')).'|'.$request->ip()),
+            Limit::perMinute(60)->by('login-ip:'.$request->ip()),
+        ]);
 
         // Gerbang izin: setiap ability berformat "modul.aksi" dicek dari tabel izin.
         Gate::before(function ($user, string $ability) {

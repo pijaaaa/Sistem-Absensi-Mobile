@@ -33,3 +33,7 @@ mobile/.dart_tool
 mobile/build
 mobile/.vscode
 mobile/.env
+
+# Berkas lokal (log debug, tangkapan layar)
+debug_log.txt
+tampilanHOME.png

@@ -21,7 +21,7 @@ class AttendanceMonitoringController extends Controller
             ->when($departmentId, fn ($query) => $query->where('department_id', $departmentId))
             ->orderBy('name')
             ->get();
-        $attendances = Attendance::with('device')->whereDate('date', $date)->get()->keyBy('employee_id');
+        $attendances = Attendance::with('device')->onDate($date)->get()->keyBy('employee_id');
         $departmentSummaries = $employees->groupBy('department_id')->map(function ($departmentEmployees) use ($attendances) {
             return [
                 'department' => $departmentEmployees->first()->department?->name ?? 'Tanpa department',

@@ -72,10 +72,9 @@ class AttendanceSummaryModel {
     }
 
     final lateData = json['telat'] as Map<String, dynamic>?;
+    // Datang dalam toleransi (hijau) bukan telat — sama dengan laporan web & kartu Beranda.
     final lateTotal = _toSafeInt(lateData?['total'] ??
-        (lateData?['kuning'] ?? 0) +
-            (lateData?['merah'] ?? 0) +
-            (lateData?['toleransi'] ?? 0));
+        (lateData?['kuning'] ?? 0) + (lateData?['merah'] ?? 0));
 
     final totalLateTolerance = _toSafeInt(lateData?['toleransi'] ?? lateData?['green'] ?? 0);
     final totalLateYellow = _toSafeInt(lateData?['kuning'] ?? 0);

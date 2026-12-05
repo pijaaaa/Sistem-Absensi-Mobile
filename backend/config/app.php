@@ -67,6 +67,10 @@ return [
 
     'timezone' => 'UTC',
 
+    // Jadwal (routes/console.php) ditulis dalam jam WIB: alfa 00:05, digest 09:05, dst.
+    // Penyimpanan tetap memakai 'timezone' di atas.
+    'schedule_timezone' => env('SCHEDULE_TIMEZONE', 'Asia/Jakarta'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

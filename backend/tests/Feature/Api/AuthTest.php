@@ -201,4 +201,19 @@ class AuthTest extends TestCase
 
         $this->getJson('/api/notifications')->assertOk();
     }
+
+    public function test_login_throttle_is_per_account_not_whole_ip(): void
+    {
+        $this->makeEmployee(); // budi@example.com / password
+        $attempt = fn (string $login, string $password) => $this->postJson('/api/auth/login', [
+            'login' => $login, 'password' => $password,
+        ])->status();
+
+        // Akun lain dicoba salah berkali-kali dari IP yang sama...
+        $codes = array_map(fn () => $attempt('orang-lain@example.com', 'salah'), range(1, 7));
+        $this->assertSame(429, end($codes));
+
+        // ...Budi di Wi-Fi kantor yang sama tetap bisa login.
+        $this->assertSame(200, $attempt('budi@example.com', 'password'));
+    }
 }

@@ -41,7 +41,7 @@ class AttendanceReminderService
     /** Muat data hari ini sekali per run, bukan query per karyawan. */
     private function loadToday(string $today): void
     {
-        $this->todayAttendances = Attendance::whereDate('date', $today)->get()->keyBy('employee_id');
+        $this->todayAttendances = Attendance::onDate($today)->get()->keyBy('employee_id');
         $this->onLeaveToday = LeaveRequest::where('status', 'approved')
             ->whereDate('start_date', '<=', $today)
             ->whereDate('end_date', '>=', $today)

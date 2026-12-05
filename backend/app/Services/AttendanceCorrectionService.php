@@ -30,7 +30,9 @@ class AttendanceCorrectionService
             if ($attendance->check_out_at) {
                 throw ValidationException::withMessages(['type' => 'Absen pulang di tanggal ini sudah tercatat.']);
             }
-            if ($at->lessThanOrEqualTo($attendance->check_in_at)) {
+            // Kolom absen menyimpan jam dinding (zona jadwal), bukan UTC asli: baca di zona yang sama.
+            $checkIn = Carbon::parse((string) $attendance->getRawOriginal('check_in_at'), $at->getTimezone());
+            if ($at->lessThanOrEqualTo($checkIn)) {
                 throw ValidationException::withMessages(['time' => 'Jam pulang harus setelah jam masuk ('.$attendance->check_in_at->format('H:i').').']);
             }
 

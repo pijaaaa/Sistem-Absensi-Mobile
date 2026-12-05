@@ -36,6 +36,18 @@ class Attendance extends Model
         ];
     }
 
+    /**
+     * Absen pada satu tanggal, dalam bentuk rentang agar indeks `date` terpakai
+     * (whereDate() membungkus kolom dengan fungsi sehingga selalu full scan).
+     */
+    public function scopeOnDate($query, \DateTimeInterface|string $date)
+    {
+        $day = \Carbon\Carbon::parse($date)->toDateString();
+
+        return $query->where('date', '>=', $day)
+            ->where('date', '<', \Carbon\Carbon::parse($day)->addDay()->toDateString());
+    }
+
     /** Absen yang sah untuk rekap: bukan yang ditolak approval atau dinyatakan invalid saat review. */
     public function scopeCounted($query)
     {

@@ -28,7 +28,7 @@ class DashboardController extends Controller
                 ->where('is_backup_device', true)
                 ->count();
 
-            $todayAttendances = Attendance::whereDate('date', $today)->get();
+            $todayAttendances = Attendance::onDate($today)->get();
             $present = $todayAttendances->whereNotNull('check_in_at');
             $late = $present->filter(fn ($a) => $a->late_minutes > 0 && $a->late_level !== 'green');
 

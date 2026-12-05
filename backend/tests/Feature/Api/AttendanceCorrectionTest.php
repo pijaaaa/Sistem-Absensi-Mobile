@@ -123,4 +123,20 @@ class AttendanceCorrectionTest extends TestCase
         $this->actingAs($karyawan, 'sanctum')->getJson('/api/attendance-corrections')
             ->assertJsonPath('data.0.rejection_reason', 'Tidak ada bukti');
     }
+
+    public function test_check_out_correction_after_afternoon_check_in(): void
+    {
+        // Jam absen disimpan sebagai jam dinding WIB; jangan terbanding sebagai UTC.
+        $karyawan = $this->makeEmployeeUser('karyawan', $this->deptA);
+        Attendance::create([
+            'employee_id' => $karyawan->employee->id,
+            'date' => '2026-10-20',
+            'check_in_at' => Carbon::parse('2026-10-20 15:08', 'Asia/Jakarta'),
+        ]);
+
+        $this->submit($karyawan, ['time' => '15:00'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('time'); // sebelum jam masuk
+        $this->submit($karyawan, ['time' => '17:00'])->assertCreated();
+    }
 }

@@ -33,7 +33,12 @@ class MarkAbsentees extends Command
 
         Employee::where('is_active', true)->whereNotNull('user_id')->with('user')->get()
             ->filter(fn (Employee $employee) => $employee->user && $employee->user->is_active)
-            ->each(function (Employee $employee) use ($date, $notifier, &$marked) {
+            ->each(function (Employee $employee) use ($date, $tz, $notifier, &$marked) {
+                // Hari pendaftaran (dan sebelumnya) bukan alfa — sama dengan rekap di app.
+                if ($employee->created_at?->copy()->setTimezone($tz)->startOfDay()->gte($date)) {
+                    return;
+                }
+
                 if ($employee->attendances()->whereDate('date', $date->toDateString())->exists()) {
                     return;
                 }

@@ -35,6 +35,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Di belakang proxy/LB/ngrok: isi TRUSTED_PROXIES (IP dipisah koma, atau *) agar
+        // IP klien asli dipakai untuk rate limit & log.
+        if ($proxies = env('TRUSTED_PROXIES')) {
+            $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
+
         $middleware->alias([
             'superadmin' => EnsureSuperadmin::class,
             'permission' => EnsurePermission::class,

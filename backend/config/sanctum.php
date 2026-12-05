@@ -50,7 +50,8 @@ return [
     |
     */
 
-    'expiration' => null,
+    // Token login mobile kedaluwarsa (menit); app akan diminta login ulang (401).
+    'expiration' => env('SANCTUM_EXPIRATION', 60 * 24 * 90),
 
     /*
     |--------------------------------------------------------------------------
