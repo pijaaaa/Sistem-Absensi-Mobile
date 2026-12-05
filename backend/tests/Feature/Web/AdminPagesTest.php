@@ -37,7 +37,7 @@ class AdminPagesTest extends TestCase
         AuditLog::create(['action' => 'created', 'entity_type' => 'x', 'entity_id' => 1]);
 
         $this->get('/dashboard')->assertOk();
-        $this->get('/dashboard')->assertOk()->assertSee('created'); // dari cache
+        $this->get('/dashboard')->assertOk()->assertSee('menambahkan data'); // dari cache
     }
 
     public function test_audit_log_time_shown_in_wib(): void

@@ -4,108 +4,141 @@
 
 @section('content')
 @php
-    $cards = [
-        ['label' => 'Hadir hari ini', 'value' => $data['hadir'], 'color' => 'green'],
-        ['label' => 'Telat', 'value' => $data['telat'], 'color' => 'yellow'],
-        ['label' => 'Belum absen', 'value' => $data['belum'], 'color' => 'red'],
-        ['label' => 'Cuti', 'value' => $data['cuti'], 'color' => 'blue'],
-        ['label' => 'Sakit', 'value' => $data['sakit'], 'color' => 'gray'],
-        ['label' => 'Izin', 'value' => $data['izin'], 'color' => 'gray'],
-        ['label' => 'Dinas', 'value' => $data['dinas'], 'color' => 'blue'],
-        ['label' => 'Total karyawan', 'value' => $data['active'], 'color' => 'gray'],
+    $active = max(1, $data['active']);
+    $onTime = max(0, $data['hadir'] - $data['telat']);
+    $leaveDetail = collect($data['leaveTypes'])->filter()->map(fn ($n, $type) => "$n $type")->implode(', ');
+    // Komposisi hari ini; di hari libur sisa karyawan tidak wajib absen (abu-abu), bukan "belum absen".
+    $segments = [
+        ['label' => 'Tepat waktu', 'value' => $onTime, 'dot' => 'bg-status-ok'],
+        ['label' => 'Telat', 'value' => $data['telat'], 'dot' => 'bg-status-warn'],
+        ['label' => 'Cuti, izin, sakit, dinas', 'value' => $data['leave'], 'dot' => 'bg-status-off', 'note' => $leaveDetail],
+        $data['isWorkday']
+            ? ['label' => 'Belum absen', 'value' => $data['belum'], 'dot' => 'bg-status-bad']
+            : ['label' => 'Tidak wajib absen', 'value' => $data['belum'], 'dot' => 'bg-line'],
     ];
+    $queue = collect([
+        ['key' => 'attendance_approval', 'label' => 'Absen perangkat cadangan', 'route' => 'attendance-approval.index', 'icon' => 'check-circle'],
+        ['key' => 'leave_requests', 'label' => 'Pengajuan cuti manager', 'route' => 'leave-requests.index', 'icon' => 'file-text'],
+        ['key' => 'attendance_corrections', 'label' => 'Koreksi absen manager', 'route' => 'attendance-corrections.index', 'icon' => 'clock'],
+        ['key' => 'review', 'label' => 'Absensi perlu review', 'route' => 'review.index', 'icon' => 'flag'],
+    ])->filter(fn ($q) => $data['pending'][$q['key']] > 0 && auth()->user()->can($q['key'].'.view'));
 @endphp
 
-<div class="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
-    @foreach ($cards as $card)
-        <div class="rounded-lg border border-line bg-white p-4">
-            <div class="text-xs font-semibold leading-4 text-primary/60">{{ $card['label'] }}</div>
-            <div class="mt-1 flex items-center gap-2">
-                <span class="text-xl font-semibold text-neutral-dark">{{ $card['value'] }}</span>
-                <x-badge :color="$card['color']">{{ $card['label'] }}</x-badge>
-            </div>
-        </div>
-    @endforeach
-</div>
-
-<div class="mb-4 rounded-lg border border-line bg-primary p-5 text-white">
-    <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-            <h3 class="mt-1 text-lg font-medium">Approval kehadiran perangkat cadangan</h3>
-            <p class="mt-1 text-sm text-white/70">{{ $data['pendingApprovals'] }} absensi menunggu keputusan.</p>
-        </div>
-        @can('attendance_approval.view')
-            <a href="{{ route('attendance-approval.index') }}" class="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-primary hover:bg-gray-100">Buka approval</a>
+<x-page-header :title="$now->locale('id')->translatedFormat('l, j F Y')"
+    :subtitle="$data['holiday'] ? 'Tanggal merah: '.$data['holiday'] : ($data['isWorkday'] ? 'Hari kerja' : 'Hari libur')">
+    <x-slot:actions>
+        @can('attendance_reports.view')
+            <a href="{{ route('reports.index') }}" class="btn btn-secondary"><x-icon name="bar-chart" :size="16" />Laporan</a>
         @endcan
-    </div>
-</div>
+        @can('employees.create')
+            <a href="{{ route('employees.create') }}" class="btn btn-secondary"><x-icon name="plus" :size="16" />Tambah karyawan</a>
+        @endcan
+    </x-slot:actions>
+</x-page-header>
 
-<div class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-3">
-    <div class="rounded-lg border border-line bg-white p-5 md:col-span-2">
-        <div class="flex items-center justify-between">
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+    {{-- Kehadiran hari ini: satu bilah komposisi + legenda berpenanda titik status --}}
+    <section class="rounded-lg border border-line bg-white p-6 lg:col-span-2">
+        <div class="flex items-start justify-between gap-4">
             <div>
-                <h3 class="mt-1 text-lg font-medium text-neutral-dark">Persentase kehadiran</h3>
+                <h3 class="text-sm font-medium text-muted">Kehadiran hari ini</h3>
+                <p class="mt-2 flex items-baseline gap-2">
+                    <span class="text-4xl font-semibold tabular-nums text-neutral-dark">{{ $data['hadir'] }}</span>
+                    <span class="text-base text-muted tabular-nums">dari {{ $data['active'] }} karyawan</span>
+                </p>
             </div>
-            <span class="text-3xl font-semibold text-primary">{{ $data['attendanceRate'] }}%</span>
+            @can('attendance_monitoring.view')
+                <a href="{{ route('attendance-monitoring.index') }}" class="btn btn-sm btn-secondary">Monitoring</a>
+            @endcan
         </div>
-        <div class="mt-4 h-2 overflow-hidden rounded-full bg-[#e8f0eb]"><div class="h-full rounded-full bg-primary" style="width: {{ $data['attendanceRate'] }}%"></div></div>
-        <p class="mt-2 text-xs text-muted">{{ $data['hadir'] }} dari {{ $data['active'] }} karyawan aktif sudah hadir.</p>
-    </div>
-    <div class="rounded-lg border border-line bg-white p-5">
-        <div class="mt-3 grid gap-2 text-sm font-semibold">
-            @can('employees.create')<a href="{{ route('employees.create') }}" class="flex items-center gap-2 rounded-lg px-3 py-2 text-primary hover:bg-surface"><x-icon name="plus" :size="16" />Tambah karyawan</a>@endcan
-            @can('attendance_approval.view')<a href="{{ route('attendance-approval.index') }}" class="flex items-center gap-2 rounded-lg px-3 py-2 text-primary hover:bg-surface"><x-icon name="check-circle" :size="16" />Tinjau approval</a>@endcan
-        </div>
-    </div>
-</div>
 
-<div class="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-    <div class="rounded-lg border border-line bg-white p-4">
-        <h3 class="mb-3 text-sm font-semibold">Aktivitas terbaru</h3>
-        <div class="space-y-3">
-            @forelse ($data['activities'] as $activity)
-                <div class="flex items-start justify-between gap-3 text-sm">
-                    <div><p class="font-semibold text-neutral-dark">{{ str_replace('_', ' ', $activity['action']) }}</p><p class="text-xs text-muted">{{ $activity['actor'] ?? 'Sistem' }}</p></div>
-                    <span class="whitespace-nowrap text-xs text-faint">{{ $activity['created_at'] ? \Carbon\Carbon::parse($activity['created_at'])->diffForHumans() : '' }}</span>
+        <div class="mt-6 flex h-3 overflow-hidden rounded-full bg-surface" role="img"
+            aria-label="{{ collect($segments)->map(fn ($s) => $s['label'].' '.$s['value'])->implode(', ') }}">
+            @foreach ($segments as $s)
+                @if ($s['value'] > 0)
+                    <div class="{{ $s['dot'] }} h-full border-r-2 border-white last:border-r-0" style="width: {{ round($s['value'] / $active * 100, 2) }}%"></div>
+                @endif
+            @endforeach
+        </div>
+
+        <dl class="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
+            @foreach ($segments as $s)
+                <div>
+                    <dt class="flex items-center gap-2 text-xs text-muted"><span class="status-dot {{ $s['dot'] }}"></span>{{ $s['label'] }}</dt>
+                    <dd class="mt-1 text-xl font-semibold tabular-nums text-neutral-dark">{{ $s['value'] }}</dd>
+                    @if (! empty($s['note']))
+                        <dd class="text-xs text-faint">{{ $s['note'] }}</dd>
+                    @endif
                 </div>
-            @empty
-                <p class="text-sm text-faint">Belum ada aktivitas.</p>
-            @endforelse
-        </div>
-    </div>
-    <div class="rounded-lg border border-line bg-white p-4">
-        <h3 class="mb-3 text-sm font-semibold">Ringkasan status</h3>
-        <div class="grid grid-cols-2 gap-3 text-sm">
-            <div class="rounded-lg bg-[#f7faf8] p-3"><span class="text-muted">Hadir</span><strong class="mt-1 block text-lg">{{ $data['hadir'] }}</strong></div>
-            <div class="rounded-lg bg-[#f7faf8] p-3"><span class="text-muted">Telat</span><strong class="mt-1 block text-lg">{{ $data['telat'] }}</strong></div>
-            <div class="rounded-lg bg-[#f7faf8] p-3"><span class="text-muted">Belum absen</span><strong class="mt-1 block text-lg">{{ $data['belum'] }}</strong></div>
-            <div class="rounded-lg bg-[#f7faf8] p-3"><span class="text-muted">Cuti/izin</span><strong class="mt-1 block text-lg">{{ $data['cuti'] + $data['izin'] }}</strong></div>
-        </div>
-    </div>
-</div>
+            @endforeach
+        </dl>
+    </section>
 
-<div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-    <div class="rounded-lg border border-line bg-white p-4">
-        <h3 class="mb-2 text-sm font-semibold">Tren Kehadiran 30 Hari</h3>
-        <canvas id="trendChart" height="120"></canvas>
-    </div>
-    <div class="rounded-lg border border-line bg-white p-4">
-        <h3 class="mb-2 text-sm font-semibold">Kehadiran per departemen hari ini</h3>
-        <canvas id="deptChart" height="120"></canvas>
-    </div>
-</div>
-
-<div class="mt-4 overflow-x-auto rounded-lg border border-line bg-white">
-    <x-table :headers="[['label' => 'Lokasi'], ['label' => 'Hadir hari ini']]">
-        @forelse ($data['perLocation'] as $row)
-            <tr>
-                <td class="px-4 py-2">{{ $row['name'] ?? '' }}</td>
-                <td class="px-4 py-2">{{ $row['total'] ?? 0 }}</td>
-            </tr>
+    {{-- Perlu tindakan: hanya antrean yang berisi dan boleh dilihat --}}
+    <section class="rounded-lg border border-line bg-white p-6">
+        <h3 class="text-sm font-medium text-muted">Perlu tindakan</h3>
+        @forelse ($queue as $q)
+            <a href="{{ route($q['route']) }}" class="-mx-2 mt-2 flex items-center gap-3 rounded-md px-2 py-2 hover:bg-surface">
+                <x-icon :name="$q['icon']" class="text-muted" />
+                <span class="flex-1 text-sm text-neutral-dark">{{ $q['label'] }}</span>
+                <span class="text-sm font-semibold tabular-nums text-neutral-dark">{{ $data['pending'][$q['key']] }}</span>
+            </a>
         @empty
-            <x-empty-row colspan="2">Belum ada data hari ini</x-empty-row>
-         @endforelse
-    </x-table>
+            <div class="mt-6 flex flex-col items-center gap-2 py-4 text-center text-muted">
+                <x-icon name="check-circle" :size="24" class="text-status-ok" />
+                <p class="text-sm">Tidak ada yang menunggu keputusan</p>
+            </div>
+        @endforelse
+    </section>
+
+    {{-- Tren: grafik utama halaman --}}
+    <section class="rounded-lg border border-line bg-white p-6 lg:col-span-2">
+        <div class="flex items-baseline justify-between">
+            <h3 class="text-sm font-medium text-muted">Hadir per hari kerja, 30 hari terakhir</h3>
+            <span class="text-xs text-faint tabular-nums">{{ $data['active'] }} karyawan aktif</span>
+        </div>
+        <div class="mt-4 h-64"><canvas id="trendChart"></canvas></div>
+    </section>
+
+    <section class="rounded-lg border border-line bg-white p-6">
+        @foreach (['perDepartment' => 'Per departemen', 'perLocation' => 'Per lokasi absen'] as $key => $title)
+            <h3 class="text-sm font-medium text-muted {{ $loop->first ? '' : 'mt-6 border-t border-line pt-6' }}">{{ $title }}</h3>
+            <ul class="mt-3 space-y-3">
+                @forelse ($data[$key] as $row)
+                    <li>
+                        <div class="flex items-baseline justify-between gap-3 text-sm">
+                            <span class="truncate text-neutral-dark">{{ $row['name'] }}</span>
+                            <span class="shrink-0 tabular-nums text-muted">{{ $row['present'] }}/{{ $row['total'] }}</span>
+                        </div>
+                        <div class="mt-1.5 h-1 overflow-hidden rounded-full bg-surface">
+                            <div class="h-full rounded-full bg-primary" style="width: {{ $row['total'] ? round($row['present'] / $row['total'] * 100) : 0 }}%"></div>
+                        </div>
+                    </li>
+                @empty
+                    <li class="text-sm text-faint">Belum ada data</li>
+                @endforelse
+            </ul>
+        @endforeach
+    </section>
+
+    <section class="rounded-lg border border-line bg-white p-6 lg:col-span-3">
+        <div class="flex items-baseline justify-between">
+            <h3 class="text-sm font-medium text-muted">Aktivitas terbaru</h3>
+            @can('audit_logs.view')
+                <a href="{{ route('audit-logs.index') }}" class="text-sm text-primary hover:underline">Lihat semua</a>
+            @endcan
+        </div>
+        <ul class="mt-3 divide-y divide-line">
+            @forelse ($data['activities'] as $activity)
+                <li class="flex items-baseline justify-between gap-4 py-2.5 text-sm">
+                    <p><span class="font-medium text-neutral-dark">{{ $activity['actor'] }}</span> <span class="text-muted">{{ $activity['summary'] }}</span></p>
+                    <span class="shrink-0 text-xs text-faint">{{ $activity['created_at'] ? \Carbon\Carbon::parse($activity['created_at'])->locale('id')->diffForHumans() : '' }}</span>
+                </li>
+            @empty
+                <li class="py-4 text-sm text-faint">Belum ada aktivitas</li>
+            @endforelse
+        </ul>
+    </section>
 </div>
 @endsection
 
@@ -113,24 +146,44 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script>
         const trend = @json($data['trend']);
-        const perDept = @json($data['perDepartment']);
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        const label = (d) => `${parseInt(d.slice(8))} ${months[parseInt(d.slice(5, 7)) - 1]}`;
+        const muted = '#8a978f';
 
         new Chart(document.getElementById('trendChart'), {
             type: 'line',
             data: {
-                labels: trend.map(t => t.date.slice(5)),
-                datasets: [{ label: 'Hadir', data: trend.map(t => t.total), borderColor: '#1C4D3D', backgroundColor: 'rgba(28,77,61,0.1)', fill: true, tension: 0.3 }]
+                labels: trend.map(t => label(t.date)),
+                datasets: [{
+                    data: trend.map(t => t.total),
+                    borderColor: '#1C4D3D',
+                    backgroundColor: 'rgba(28, 77, 61, 0.06)',
+                    fill: true,
+                    cubicInterpolationMode: 'monotone',
+                    borderWidth: 2,
+                    pointRadius: trend.map((_, i) => i === trend.length - 1 ? 4 : 0),
+                    pointBackgroundColor: '#1C4D3D',
+                    pointHoverRadius: 4,
+                }],
             },
-            options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
-        });
-
-        new Chart(document.getElementById('deptChart'), {
-            type: 'bar',
-            data: {
-                labels: perDept.map(d => d.name),
-                datasets: [{ label: 'Hadir', data: perDept.map(d => d.total), backgroundColor: '#F59E0B' }]
+            options: {
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { displayColors: false, callbacks: { label: (c) => `${c.parsed.y} hadir` } },
+                },
+                scales: {
+                    x: { grid: { display: false }, border: { display: false }, ticks: { color: muted, maxTicksLimit: 8, font: { size: 11 } } },
+                    y: {
+                        beginAtZero: true,
+                        suggestedMax: {{ $data['active'] }},
+                        grid: { color: '#eef2ef' },
+                        border: { display: false },
+                        ticks: { color: muted, precision: 0, font: { size: 11 } },
+                    },
+                },
             },
-            options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
         });
     </script>
 @endpush

@@ -87,6 +87,6 @@ class ReportTest extends TestCase
         $this->employeeWithAttendance();
         $this->actingAs($this->makeUser('superadmin'));
 
-        $this->get('/dashboard')->assertOk()->assertSee('Hadir hari ini');
+        $this->get('/dashboard')->assertOk()->assertSee('Kehadiran hari ini')->assertSee('Perlu tindakan');
     }
 }
