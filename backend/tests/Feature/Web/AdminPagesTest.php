@@ -64,6 +64,24 @@ class AdminPagesTest extends TestCase
         $this->get('/employees?q=zzz')->assertSee('Tidak ada karyawan yang cocok dengan filter');
     }
 
+    public function test_department_and_location_in_use_cannot_be_deleted(): void
+    {
+        // employees.department_id & work_location_id memakai cascadeOnDelete.
+        $department = \App\Models\Department::create(['name' => 'Teknologi']);
+        $karyawan = $this->makeEmployeeUser('karyawan', $department);
+        $location = $karyawan->employee->workLocation;
+
+        $this->delete("/departments/{$department->id}")->assertSessionHas('error');
+        $this->delete("/locations/{$location->id}")->assertSessionHas('error');
+        $this->assertModelExists($department);
+        $this->assertModelExists($location);
+        $this->assertModelExists($karyawan->employee);
+
+        $empty = \App\Models\Department::create(['name' => 'Kosong']);
+        $this->delete("/departments/{$empty->id}")->assertRedirect(route('departments.index'));
+        $this->assertModelMissing($empty);
+    }
+
     public function test_sidebar_has_monitoring_and_no_duplicate_settings_pages(): void
     {
         $this->get('/dashboard')->assertOk()

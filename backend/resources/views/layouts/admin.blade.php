@@ -65,6 +65,11 @@
                         <span class="status-dot bg-status-ok"></span>{{ session('status') }}
                     </div>
                 @endif
+                @if (session('error'))
+                    <div class="mb-4 flex items-center gap-2 rounded-lg border border-line bg-white px-4 py-3 text-sm text-neutral-dark" role="alert">
+                        <span class="status-dot bg-status-bad"></span>{{ session('error') }}
+                    </div>
+                @endif
                 @yield('content')
             </div>
         </main>

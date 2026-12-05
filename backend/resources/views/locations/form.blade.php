@@ -8,16 +8,18 @@
      <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
      <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
      <style>
-         #map { width: 100%; min-height: 360px; height: 360px; position: relative; overflow: hidden; }
-         #map.leaflet-container { background: #dbeafe; font: 12px/1.5 sans-serif; }
+         #map { width: 100%; min-height: 400px; height: 400px; position: relative; overflow: hidden; }
+         #map.leaflet-container { background: #eef2ef; font: 12px/1.5 sans-serif; }
          #map .leaflet-pane, #map .leaflet-control { position: absolute; }
      </style>
 @endpush
 
 @section('content')
+<x-page-header :title="$location->exists ? $location->name : 'Tambah lokasi absen'" subtitle="Tentukan area tempat karyawan boleh absen." />
+
 <form method="POST"
     action="{{ $location->exists ? route('locations.update', $location) : route('locations.store') }}"
-    class="max-w-2xl rounded-lg border bg-white p-6"
+    class="max-w-3xl divide-y divide-line rounded-lg border border-line bg-white"
     x-data="locationForm({
         mode: '{{ old('mode', $location->mode ?? 'point') }}',
         lat: {{ old('lat', $location->lat ?? -6.2) }},
@@ -28,50 +30,60 @@
     @csrf
     @if ($location->exists) @method('PUT') @endif
 
-    <x-form-field name="name" label="Nama Lokasi" :value="$location->name" />
+    <section class="p-6">
+        <x-form-field name="name" label="Nama lokasi" :value="$location->name" />
 
-    <div class="mb-4">
-            <label for="mode" class="mb-1 block text-sm font-medium">Mode Lokasi</label>
-        <select id="mode" name="mode" autocomplete="off" x-model="mode" class="w-full rounded-lg border border-line px-3 py-2 text-sm">
-            <option value="point">Point + Radius</option>
-            <option value="polygon">Polygon</option>
-            <option value="off">Tanpa Lokasi (off)</option>
-        </select>
-        @error('mode') <p class="mt-1 text-xs text-status-bad">{{ $message }}</p> @enderror
-    </div>
+        <fieldset>
+            <legend class="mb-1.5 text-sm font-medium">Batas area</legend>
+            <div class="grid gap-2 sm:grid-cols-3">
+                @foreach (['point' => ['Titik + radius', 'Satu titik dan jarak maksimal dalam meter'], 'polygon' => ['Area poligon', 'Gambar batas area di peta'], 'off' => ['Tanpa batas', 'Absen bisa dari mana saja']] as $value => [$label, $hint])
+                    <label class="flex cursor-pointer gap-2.5 rounded-lg border p-3 transition-colors"
+                        :class="mode === '{{ $value }}' ? 'border-primary bg-surface' : 'border-line hover:bg-surface'">
+                        <input type="radio" name="mode" value="{{ $value }}" x-model="mode" class="mt-0.5 accent-primary">
+                        <span>
+                            <span class="block text-sm font-medium">{{ $label }}</span>
+                            <span class="block text-xs text-muted">{{ $hint }}</span>
+                        </span>
+                    </label>
+                @endforeach
+            </div>
+            @error('mode') <p class="mt-1 text-xs text-status-bad">{{ $message }}</p> @enderror
+        </fieldset>
+    </section>
 
-    <div x-show="mode === 'point'" class="grid grid-cols-3 gap-3">
-        <div class="mb-4">
-            <label for="lat" class="mb-1 block text-sm font-medium">Latitude</label>
-            <input id="lat" type="number" step="any" name="lat" autocomplete="off" x-model.number="lat"
-                class="w-full rounded-lg border border-line px-3 py-2 text-sm">
-            @error('lat') <p class="mt-1 text-xs text-status-bad">{{ $message }}</p> @enderror
+    <section class="p-6" x-show="mode !== 'off'">
+        <div x-show="mode === 'point'" class="grid gap-x-4 sm:grid-cols-3">
+            <div class="mb-4">
+                <label for="lat" class="mb-1.5 block text-sm font-medium">Latitude</label>
+                <input id="lat" type="number" step="any" name="lat" autocomplete="off" x-model.number="lat"
+                    class="h-10 w-full rounded-lg border border-line px-3 text-sm tabular-nums">
+                @error('lat') <p class="mt-1 text-xs text-status-bad">{{ $message }}</p> @enderror
+            </div>
+            <div class="mb-4">
+                <label for="lng" class="mb-1.5 block text-sm font-medium">Longitude</label>
+                <input id="lng" type="number" step="any" name="lng" autocomplete="off" x-model.number="lng"
+                    class="h-10 w-full rounded-lg border border-line px-3 text-sm tabular-nums">
+                @error('lng') <p class="mt-1 text-xs text-status-bad">{{ $message }}</p> @enderror
+            </div>
+            <div class="mb-4">
+                <label for="radius_m" class="mb-1.5 block text-sm font-medium">Radius (meter)</label>
+                <input id="radius_m" type="number" name="radius_m" autocomplete="off" x-model.number="radius"
+                    class="h-10 w-full rounded-lg border border-line px-3 text-sm tabular-nums">
+                @error('radius_m') <p class="mt-1 text-xs text-status-bad">{{ $message }}</p> @enderror
+            </div>
         </div>
-        <div class="mb-4">
-            <label for="lng" class="mb-1 block text-sm font-medium">Longitude</label>
-            <input id="lng" type="number" step="any" name="lng" autocomplete="off" x-model.number="lng"
-                class="w-full rounded-lg border border-line px-3 py-2 text-sm">
-            @error('lng') <p class="mt-1 text-xs text-status-bad">{{ $message }}</p> @enderror
-        </div>
-        <div class="mb-4">
-            <label for="radius_m" class="mb-1 block text-sm font-medium">Radius (m)</label>
-            <input id="radius_m" type="number" name="radius_m" autocomplete="off" x-model.number="radius"
-                class="w-full rounded-lg border border-line px-3 py-2 text-sm">
-            @error('radius_m') <p class="mt-1 text-xs text-status-bad">{{ $message }}</p> @enderror
-        </div>
-    </div>
 
-    <div x-show="mode === 'polygon'" class="mb-4">
         <input type="hidden" name="polygon_json" :value="polygonJson">
-        <p class="mb-1 text-sm text-muted">Gambar polygon minimal 3 titik di peta.</p>
-        @error('polygon_json') <p class="mb-1 text-xs text-status-bad">{{ $message }}</p> @enderror
-    </div>
+        <p class="mb-2 text-sm text-muted" x-show="mode === 'point'">Klik peta untuk memindahkan titik, lalu atur radiusnya.</p>
+        <p class="mb-2 text-sm text-muted" x-show="mode === 'polygon'">Pakai alat gambar di kiri atas peta untuk membuat batas area, minimal 3 titik.</p>
+        @error('polygon_json') <p class="mb-2 text-xs text-status-bad">{{ $message }}</p> @enderror
 
-     <div id="map" class="mb-4 rounded-lg border {{ old('mode', $location->mode ?? 'point') === 'off' ? 'hidden' : '' }}" :class="mode === 'off' ? 'hidden' : ''"></div>
+        <div id="map" class="rounded-lg border border-line"></div>
+    </section>
 
-    <div class="flex gap-2">
-        <button type="submit" class="btn btn-primary">Simpan</button>
-        <a href="{{ route('locations.index') }}" class="rounded-lg border px-4 py-2 text-sm">Batal</a>
+    <div class="flex gap-2 p-6">
+        <button type="submit" class="btn btn-primary">{{ $location->exists ? 'Simpan perubahan' : 'Tambah lokasi' }}</button>
+        <a href="{{ route('locations.index') }}" class="btn btn-secondary">Batal</a>
     </div>
 </form>
 @endsection

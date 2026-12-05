@@ -14,7 +14,7 @@ class LocationController extends Controller
 {
     public function index(): View
     {
-        $locations = WorkLocation::withCount('employees')->orderBy('name')->get();
+        $locations = WorkLocation::withCount(['employees as all_employees_count', 'employees' => fn ($q) => $q->where('is_active', true)])->orderBy('name')->get();
 
         return view('locations.index', compact('locations'));
     }
@@ -29,7 +29,7 @@ class LocationController extends Controller
         $location = WorkLocation::create($this->payload($request));
         AuditLogger::record('created', $location, null, $location->getAttributes());
 
-        return redirect()->route('locations.index')->with('status', 'Lokasi dibuat.');
+        return redirect()->route('locations.index')->with('status', 'Lokasi absen ditambahkan');
     }
 
     public function edit(WorkLocation $location): View
@@ -43,16 +43,22 @@ class LocationController extends Controller
         $location->update($this->payload($request));
         AuditLogger::record('updated', $location, $old, $location->getChanges());
 
-        return redirect()->route('locations.index')->with('status', 'Lokasi diperbarui.');
+        return redirect()->route('locations.index')->with('status', 'Lokasi absen diperbarui');
     }
 
     public function destroy(WorkLocation $location): RedirectResponse
     {
+        // Karyawan memakai cascadeOnDelete: menghapus lokasi absen yang masih dipakai akan
+        // ikut menghapus karyawan & seluruh riwayat absensinya.
+        if ($location->employees()->exists()) {
+            return back()->with('error', 'Tidak bisa dihapus: masih ada karyawan di lokasi absen ini. Pindahkan karyawannya dulu.');
+        }
+
         $old = $location->getAttributes();
         $location->delete();
         AuditLogger::record('deleted', $location, $old, null);
 
-        return redirect()->route('locations.index')->with('status', 'Lokasi dihapus.');
+        return redirect()->route('locations.index')->with('status', 'Lokasi absen dihapus');
     }
 
     /**
