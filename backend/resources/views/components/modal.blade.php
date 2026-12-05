@@ -1,9 +1,9 @@
-@props(['title' => 'Konfirmasi', 'trigger' => 'Buka', 'triggerIcon' => null])
+@props(['title' => 'Konfirmasi', 'trigger' => 'Buka', 'triggerIcon' => null, 'iconOnly' => false])
 
 <div x-data="{ open: false }" class="inline">
-    <button type="button" @click="open = true" class="btn btn-sm btn-ghost-danger">
+    <button type="button" @click="open = true" class="btn btn-sm btn-ghost-danger {{ $iconOnly ? 'w-8 px-0' : '' }}" @if ($iconOnly) title="{{ $trigger }}" @endif>
         @if ($triggerIcon) <x-icon :name="$triggerIcon" :size="16" /> @endif
-        {{ $trigger }}
+        <span @class(['sr-only' => $iconOnly])>{{ $trigger }}</span>
     </button>
 
     <template x-if="open">

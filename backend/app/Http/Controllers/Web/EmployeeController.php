@@ -10,18 +10,41 @@ use App\Models\User;
 use App\Models\WorkLocation;
 use App\Support\AuditLogger;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class EmployeeController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $employees = Employee::with(['department', 'workLocation', 'user'])
-            ->orderBy('name')
-            ->paginate(20);
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'department_id' => ['nullable', 'integer'],
+            'role' => ['nullable', 'in:karyawan,manager_department,hr'],
+            'status' => ['nullable', 'in:aktif,nonaktif'],
+        ]);
 
-        return view('employees.index', compact('employees'));
+        $employees = Employee::with(['department', 'workLocation', 'user'])
+            ->withCount('faceTemplates')
+            ->when($filters['q'] ?? null, function ($q, $term) {
+                $like = '%'.addcslashes($term, '%_\\').'%';
+                $q->where(fn ($w) => $w->where('name', 'like', $like)
+                    ->orWhere('nip', 'like', $like)
+                    ->orWhereHas('user', fn ($u) => $u->where('email', 'like', $like)));
+            })
+            ->when($filters['department_id'] ?? null, fn ($q, $id) => $q->where('department_id', $id))
+            ->when($filters['role'] ?? null, fn ($q, $role) => $q->whereHas('user', fn ($u) => $u->where('role', $role)))
+            ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('is_active', $status === 'aktif'))
+            ->orderBy('name')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('employees.index', [
+            'employees' => $employees,
+            'departments' => Department::orderBy('name')->get(['id', 'name']),
+            'filters' => $filters,
+        ]);
     }
 
     public function create(): View

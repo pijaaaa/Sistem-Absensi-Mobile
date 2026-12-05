@@ -48,6 +48,22 @@ class AdminPagesTest extends TestCase
         $this->get('/audit-logs')->assertOk()->assertSee('05 Dec 2026 12:22')->assertDontSee('05 Dec 2026 05:22');
     }
 
+    public function test_employee_list_search_and_filters(): void
+    {
+        $it = \App\Models\Department::create(['name' => 'Teknologi']);
+        $finance = \App\Models\Department::create(['name' => 'Keuangan']);
+        $budi = $this->makeEmployeeUser('karyawan', $it, ['name' => 'Budi Santoso']);
+        $this->makeEmployeeUser('karyawan', $finance, ['name' => 'Andi Wijaya']);
+        $budi->employee->update(['nip' => 'KRW-TEK-009']);
+        $nonaktif = $this->makeEmployeeUser('karyawan', $finance, ['name' => 'Citra Lama']);
+        $nonaktif->employee->update(['is_active' => false]);
+
+        $this->get('/employees?q=TEK-009')->assertOk()->assertSee('Budi Santoso')->assertDontSee('Andi Wijaya');
+        $this->get('/employees?department_id='.$finance->id)->assertSee('Andi Wijaya')->assertDontSee('Budi Santoso');
+        $this->get('/employees?status=nonaktif')->assertSee('Citra Lama')->assertDontSee('Andi Wijaya');
+        $this->get('/employees?q=zzz')->assertSee('Tidak ada karyawan yang cocok dengan filter');
+    }
+
     public function test_sidebar_has_monitoring_and_no_duplicate_settings_pages(): void
     {
         $this->get('/dashboard')->assertOk()
