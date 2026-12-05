@@ -124,6 +124,18 @@ class AdminPagesTest extends TestCase
         $this->get('/locations')->assertOk()->assertSee('Kantor Pusat')->assertSee('Radius 150 m');
     }
 
+    public function test_holiday_list_grouped_with_next_holiday(): void
+    {
+        Carbon::setTestNow(Carbon::create(2026, 12, 5, 9, 0, 0, 'Asia/Jakarta'));
+        \App\Models\Holiday::create(['date' => '2026-12-25', 'name' => 'Hari Natal']);
+        \App\Models\Holiday::create(['date' => '2026-08-17', 'name' => 'Hari Kemerdekaan']);
+
+        $this->get('/holidays?year=2026')->assertOk()
+            ->assertSeeInOrder(['Agustus', 'Hari Kemerdekaan', 'Desember', 'Hari Natal'])
+            ->assertSee('20 hari lagi')
+            ->assertSee('sudah lewat');
+    }
+
     public function test_sidebar_has_monitoring_and_no_duplicate_settings_pages(): void
     {
         $this->get('/dashboard')->assertOk()

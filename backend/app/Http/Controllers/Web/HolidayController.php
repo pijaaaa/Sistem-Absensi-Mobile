@@ -13,14 +13,16 @@ class HolidayController extends Controller
 {
     public function index(Request $request): View
     {
-        $year = (int) $request->input('year', now(config('app.schedule_timezone'))->year);
+        $today = now(config('app.schedule_timezone'))->startOfDay();
+        $year = (int) $request->input('year', $today->year);
         $search = trim((string) $request->input('search', ''));
         $holidays = Holiday::whereYear('date', $year)
-            ->when($search !== '', fn ($query) => $query->where('name', 'like', "%{$search}%"))
+            ->when($search !== '', fn ($query) => $query->where('name', 'like', '%'.addcslashes($search, '%_\\').'%'))
             ->orderBy('date')
             ->get();
+        $next = Holiday::whereDate('date', '>=', $today->toDateString())->orderBy('date')->first();
 
-        return view('holidays.index', compact('holidays', 'year', 'search'));
+        return view('holidays.index', compact('holidays', 'year', 'search', 'today', 'next'));
     }
 
     public function store(Request $request): RedirectResponse

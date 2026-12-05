@@ -254,6 +254,24 @@ class AdminCrudTest extends TestCase
         $this->assertSame('12', (string) Setting::get('leave_quota_default'));
     }
 
+    public function test_changing_default_quota_updates_balances_following_default(): void
+    {
+        $this->superadmin();
+        $department = Department::create(['name' => 'Teknologi']);
+        $ikut = $this->makeEmployeeUser('karyawan', $department);
+        $khusus = $this->makeEmployeeUser('karyawan', $department);
+        Setting::put('leave_quota_default', 12);
+        // Saldo otomatis (dibuat saat karyawan membuka info cuti) & saldo khusus.
+        \App\Models\LeaveBalance::create(['employee_id' => $ikut->employee->id, 'year' => 2026, 'quota' => 12, 'used' => 2]);
+        \App\Models\LeaveBalance::create(['employee_id' => $khusus->employee->id, 'year' => 2026, 'quota' => 20, 'used' => 0]);
+
+        $this->post('/leave-quota', ['year' => 2026, 'default_quota' => 14, 'quotas' => [$ikut->employee->id => null]])->assertRedirect();
+
+        $this->assertDatabaseHas('leave_balances', ['employee_id' => $ikut->employee->id, 'quota' => 14, 'used' => 2]);
+        $this->assertDatabaseHas('leave_balances', ['employee_id' => $khusus->employee->id, 'quota' => 20]);
+        $this->get('/leave-quota?year=2025')->assertOk()->assertSee('2025');
+    }
+
     public function test_audit_log_filter(): void
     {
         $this->superadmin();

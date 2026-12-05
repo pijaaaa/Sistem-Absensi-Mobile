@@ -40,8 +40,14 @@ class LeaveBalanceController extends Controller
             'quotas.*' => ['nullable', 'integer', 'min:0', 'max:365'],
         ]);
 
-        $old = Setting::get('leave_quota_default', 12);
+        $old = (int) Setting::get('leave_quota_default', 12);
         Setting::put('leave_quota_default', $data['default_quota'], 'Jatah cuti default/tahun');
+
+        // Saldo yang masih sama dengan default lama dianggap "ikut default" (saldo dibuat otomatis
+        // dengan nilai default saat pertama dipakai), jadi ikut berubah ke default baru.
+        if ($old !== (int) $data['default_quota']) {
+            LeaveBalance::where('year', $data['year'])->where('quota', $old)->update(['quota' => $data['default_quota']]);
+        }
 
         foreach ($data['quotas'] ?? [] as $employeeId => $quota) {
             if ($quota === null || $quota === '') {
