@@ -8,7 +8,7 @@
     <p class="mt-1 text-sm text-muted">Pantau seluruh aktivitas perubahan di dalam sistem.</p>
 </div>
 
-<form method="GET" data-auto-filter class="mb-5 flex flex-wrap items-end gap-3 rounded-lg border border-line bg-white p-4">
+<form method="GET" data-auto-filter class="mb-5 flex flex-wrap items-end gap-3 card p-4">
     <div>
         <label class="mb-1.5 block text-xs font-medium text-primary/60">Aktor</label>
         <select name="actor_id" class="rounded-lg border border-line px-3 py-2 text-sm">
@@ -32,7 +32,7 @@
     </div>
 </form>
 
-<div class="overflow-hidden rounded-lg border border-line bg-white">
+<div class="overflow-hidden card">
     <x-table :headers="[['label' => 'Waktu'], ['label' => 'Aktor'], ['label' => 'Aksi'], ['label' => 'Entitas']]">
         @forelse ($logs as $log)
             <tr>

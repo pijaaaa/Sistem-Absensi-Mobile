@@ -8,7 +8,7 @@
     <p class="mt-1 text-sm text-muted">Periksa data absensi yang memerlukan validasi manual.</p>
 </div>
 
-<form method="GET" data-auto-filter class="mb-5 flex flex-wrap items-end gap-3 rounded-lg border border-line bg-white p-4">
+<form method="GET" data-auto-filter class="mb-5 flex flex-wrap items-end gap-3 card p-4">
     <div>
         <label class="mb-1.5 block text-xs font-medium text-primary/60">Status Review</label>
         <select name="status" class="rounded-lg border border-line px-3 py-2 text-sm">
@@ -21,7 +21,7 @@
 
 <div class="grid gap-4 xl:grid-cols-2">
     @forelse ($attendances as $attendance)
-        <div class="rounded-lg border border-line bg-white p-4">
+        <div class="card p-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <span class="font-semibold text-neutral-dark">{{ $attendance->employee?->name }}</span>

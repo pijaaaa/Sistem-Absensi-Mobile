@@ -8,7 +8,7 @@
     <p class="mt-1 text-sm text-muted">Pantau kehadiran karyawan secara real-time berdasarkan tanggal dan departemen.</p>
 </div>
 
-<form method="GET" data-auto-filter class="mb-5 flex flex-wrap items-end gap-3 rounded-lg border border-line bg-white p-4">
+<form method="GET" data-auto-filter class="mb-5 flex flex-wrap items-end gap-3 card p-4">
     <div>
         <label class="mb-1.5 block text-xs font-medium text-primary/60">Tanggal</label>
         <input type="date" name="date" value="{{ $date }}" class="rounded-lg border border-line px-3 py-2 text-sm">
@@ -26,7 +26,7 @@
 
 <div class="grid min-h-0 gap-4 md:grid-cols-2 xl:grid-cols-3">
     @foreach ($departmentSummaries as $summary)
-        <section class="flex min-h-0 flex-col overflow-hidden rounded-lg border border-line bg-white">
+        <section class="flex min-h-0 flex-col overflow-hidden card">
             <div class="border-b border-[#edf2ee] p-4">
                 <div class="flex items-center justify-between">
                     <h2 class="flex items-center gap-2 font-semibold text-neutral-dark">

@@ -10,7 +10,7 @@
     </div>
 </div>
 
-<form method="GET" data-auto-filter class="mb-5 flex flex-wrap items-end gap-3 rounded-lg border border-line bg-white p-4">
+<form method="GET" data-auto-filter class="mb-5 flex flex-wrap items-end gap-3 card p-4">
     <div>
         <label class="mb-1.5 block text-xs font-medium text-primary/60">Dari</label>
         <input type="date" name="from" value="{{ $from->toDateString() }}" class="rounded-lg border border-line px-3 py-2 text-sm">
@@ -44,7 +44,7 @@
     @endcan
 </form>
 
-<div class="overflow-hidden rounded-lg border border-line bg-white">
+<div class="overflow-hidden card">
     <x-table :headers="[['label' => 'Nama'], ['label' => 'Departemen'], ['label' => 'Lokasi'], ['label' => 'Hadir'], ['label' => 'Telat'], ['label' => 'Alfa'], ['label' => 'Cuti'], ['label' => 'Sakit'], ['label' => 'Izin'], ['label' => 'Dinas']]">
         @forelse ($recap as $employee)
             <tr>

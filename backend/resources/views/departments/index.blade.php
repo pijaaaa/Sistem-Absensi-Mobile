@@ -11,7 +11,7 @@
     @endcan
 </x-page-header>
 
-<div class="max-w-3xl overflow-hidden rounded-lg border border-line bg-white">
+<div class="max-w-3xl overflow-hidden card">
     <x-table :headers="[['label' => 'Nama'], ['label' => 'Karyawan aktif', 'align' => 'right'], ['label' => '', 'align' => 'right']]">
         @forelse ($departments as $department)
             <tr>

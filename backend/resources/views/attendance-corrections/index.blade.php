@@ -8,7 +8,7 @@
     <p class="mt-1 text-sm text-muted">Pengajuan jam masuk/pulang yang terlewat dari manager department. Koreksi karyawan diputuskan manager-nya di aplikasi.</p>
 </div>
 
-<form method="GET" data-auto-filter class="mb-5 flex flex-wrap items-end gap-3 rounded-lg border border-line bg-white p-4">
+<form method="GET" data-auto-filter class="mb-5 flex flex-wrap items-end gap-3 card p-4">
     <div>
         <label class="mb-1.5 block text-xs font-medium text-primary/60">Status</label>
         <select name="status" class="rounded-lg border border-line px-3 py-2 text-sm">
@@ -19,7 +19,7 @@
     </div>
 </form>
 
-<div class="overflow-hidden rounded-lg border border-line bg-white">
+<div class="overflow-hidden card">
     <x-table :headers="[['label' => 'Manager'], ['label' => 'Departemen'], ['label' => 'Tanggal'], ['label' => 'Jenis'], ['label' => 'Jam'], ['label' => 'Alasan'], ['label' => 'Status'], ['label' => '', 'align' => 'right']]">
         @forelse ($corrections as $correction)
             <tr>

@@ -11,7 +11,7 @@
     @endcan
 </x-page-header>
 
-<div class="overflow-hidden rounded-lg border border-line bg-white">
+<div class="overflow-hidden card">
     <form method="GET" data-auto-filter class="flex flex-wrap items-center gap-2 border-b border-line p-3">
         <label class="relative min-w-56 flex-1">
             <span class="sr-only">Cari</span>
@@ -51,8 +51,8 @@
                 </td>
                 <td class="whitespace-nowrap tabular-nums text-muted">{{ $employee->nip }}</td>
                 <td class="whitespace-nowrap">{{ $employee->department?->name ?? '-' }}</td>
-                <td class="min-w-40">{{ $employee->workLocation?->name ?? '-' }}</td>
-                <td class="whitespace-nowrap">{{ $employee->user?->role?->label() }}</td>
+                <td>{{ $employee->workLocation?->name ?? '-' }}</td>
+                <td>{{ $employee->user?->role?->label() }}</td>
                 <td>
                     @if ($employee->face_templates_count > 0)
                         <x-badge color="green">Terdaftar</x-badge>

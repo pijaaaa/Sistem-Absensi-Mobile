@@ -10,7 +10,7 @@
     </div>
 </div>
 
-<form method="POST" action="{{ route('leave-quota.update') }}" class="rounded-lg border border-line bg-white p-5">
+<form method="POST" action="{{ route('leave-quota.update') }}" class="card p-5">
     @csrf
     <input type="hidden" name="year" value="{{ $year }}">
 

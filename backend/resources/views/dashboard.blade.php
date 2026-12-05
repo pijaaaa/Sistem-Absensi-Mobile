@@ -36,82 +36,127 @@
     </x-slot:actions>
 </x-page-header>
 
-<div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
-    {{-- Kehadiran hari ini: satu bilah komposisi + legenda berpenanda titik status --}}
-    <section class="rounded-lg border border-line bg-white p-6 lg:col-span-2">
-        <div class="flex items-start justify-between gap-4">
+@php
+    $rate = round($data['hadir'] / $active * 100);
+    $barColors = ['bg-status-ok' => 'bg-[#5fd39a]', 'bg-status-warn' => 'bg-secondary', 'bg-status-off' => 'bg-[#8fc3e6]', 'bg-status-bad' => 'bg-[#f08a7e]', 'bg-line' => 'bg-white/25'];
+    $queueStyle = [
+        'attendance_approval' => 'bg-status-info-soft text-status-info',
+        'leave_requests' => 'bg-secondary-soft text-status-warn',
+        'attendance_corrections' => 'bg-primary-soft text-primary',
+        'review' => 'bg-status-bad-soft text-status-bad',
+    ];
+@endphp
+
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    {{-- Sorotan utama: kehadiran hari ini di kartu hijau bergradasi --}}
+    <section class="rise relative overflow-hidden rounded-xl bg-linear-to-br from-[#235846] via-primary to-[#143a2e] p-6 text-white shadow-[0_12px_32px_-12px_rgba(28,77,61,0.6)] sm:col-span-2">
+        <div class="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full border-[28px] border-white/5"></div>
+        <div class="relative flex items-start justify-between gap-4">
             <div>
-                <h3 class="text-sm font-medium text-muted">Kehadiran hari ini</h3>
+                <h3 class="text-sm font-medium text-white/70">Kehadiran hari ini</h3>
                 <p class="mt-2 flex items-baseline gap-2">
-                    <span class="text-4xl font-semibold tabular-nums text-neutral-dark">{{ $data['hadir'] }}</span>
-                    <span class="text-base text-muted tabular-nums">dari {{ $data['active'] }} karyawan</span>
+                    <span class="text-5xl font-semibold tabular-nums tracking-tight" x-data="countUp({{ $data['hadir'] }})" x-text="n">{{ $data['hadir'] }}</span>
+                    <span class="text-base text-white/70 tabular-nums">dari {{ $data['active'] }} karyawan</span>
                 </p>
             </div>
-            @can('attendance_monitoring.view')
-                <a href="{{ route('attendance-monitoring.index') }}" class="btn btn-sm btn-secondary">Monitoring</a>
-            @endcan
+            <span class="rounded-full bg-secondary px-3 py-1 text-sm font-semibold tabular-nums text-neutral-dark">{{ $rate }}%</span>
         </div>
 
-        <div class="mt-6 flex h-3 overflow-hidden rounded-full bg-surface" role="img"
+        <div class="relative mt-6 flex h-2.5 overflow-hidden rounded-full bg-white/15" role="img"
             aria-label="{{ collect($segments)->map(fn ($s) => $s['label'].' '.$s['value'])->implode(', ') }}">
             @foreach ($segments as $s)
                 @if ($s['value'] > 0)
-                    <div class="{{ $s['dot'] }} h-full border-r-2 border-white last:border-r-0" style="width: {{ round($s['value'] / $active * 100, 2) }}%"></div>
+                    <div class="{{ $barColors[$s['dot']] }} h-full border-r-2 border-primary/40 transition-[width] duration-700 last:border-r-0" style="width: {{ round($s['value'] / $active * 100, 2) }}%"></div>
                 @endif
             @endforeach
         </div>
 
-        <dl class="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
+        <dl class="relative mt-4 grid grid-cols-2 gap-x-8 gap-y-2 text-sm">
             @foreach ($segments as $s)
-                <div>
-                    <dt class="flex items-center gap-2 text-xs text-muted"><span class="status-dot {{ $s['dot'] }}"></span>{{ $s['label'] }}</dt>
-                    <dd class="mt-1 text-xl font-semibold tabular-nums text-neutral-dark">{{ $s['value'] }}</dd>
-                    @if (! empty($s['note']))
-                        <dd class="text-xs text-faint">{{ $s['note'] }}</dd>
-                    @endif
+                <div class="flex items-center gap-2">
+                    <span class="status-dot {{ $barColors[$s['dot']] }}"></span>
+                    <dt class="truncate text-white/70">{{ $s['label'] }}</dt>
+                    <dd class="ml-auto font-semibold tabular-nums">{{ $s['value'] }}</dd>
                 </div>
             @endforeach
         </dl>
-    </section>
 
-    {{-- Perlu tindakan: hanya antrean yang berisi dan boleh dilihat --}}
-    <section class="rounded-lg border border-line bg-white p-6">
-        <h3 class="text-sm font-medium text-muted">Perlu tindakan</h3>
-        @forelse ($queue as $q)
-            <a href="{{ route($q['route']) }}" class="-mx-2 mt-2 flex items-center gap-3 rounded-md px-2 py-2 hover:bg-surface">
-                <x-icon :name="$q['icon']" class="text-muted" />
-                <span class="flex-1 text-sm text-neutral-dark">{{ $q['label'] }}</span>
-                <span class="text-sm font-semibold tabular-nums text-neutral-dark">{{ $data['pending'][$q['key']] }}</span>
+        @can('attendance_monitoring.view')
+            <a href="{{ route('attendance-monitoring.index') }}" class="relative mt-5 inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-sm font-medium transition-colors hover:bg-white/20">
+                <x-icon name="activity" :size="16" />Lihat monitoring
             </a>
-        @empty
-            <div class="mt-6 flex flex-col items-center gap-2 py-4 text-center text-muted">
-                <x-icon name="check-circle" :size="24" class="text-status-ok" />
-                <p class="text-sm">Tidak ada yang menunggu keputusan</p>
-            </div>
-        @endforelse
+        @endcan
     </section>
 
+    @foreach ([
+        ['label' => 'Telat', 'value' => $data['telat'], 'icon' => 'clock', 'chip' => 'bg-status-warn-soft text-status-warn',
+            'note' => $data['hadir'] ? 'dari '.$data['hadir'].' yang hadir' : 'Belum ada yang hadir'],
+        $data['isWorkday']
+            ? ['label' => 'Belum absen', 'value' => $data['belum'], 'icon' => 'alert', 'chip' => 'bg-status-bad-soft text-status-bad',
+                'note' => $leaveDetail ? 'Di luar '.$leaveDetail : 'Belum tercatat hari ini']
+            : ['label' => 'Cuti, izin & dinas', 'value' => $data['leave'], 'icon' => 'calendar-days', 'chip' => 'bg-status-info-soft text-status-info',
+                'note' => $leaveDetail ?: 'Hari libur, tidak wajib absen'],
+    ] as $i => $stat)
+        <section class="card card-hover rise rise-{{ $i + 1 }} flex flex-col p-5">
+            <span class="icon-chip {{ $stat['chip'] }}"><x-icon :name="$stat['icon']" :size="20" /></span>
+            <h3 class="mt-4 text-sm text-muted">{{ $stat['label'] }}</h3>
+            <p class="mt-1 text-3xl font-semibold tabular-nums text-neutral-dark" x-data="countUp({{ $stat['value'] }})" x-text="n">{{ $stat['value'] }}</p>
+            <p class="mt-auto pt-2 text-xs text-faint">{{ $stat['note'] }}</p>
+        </section>
+    @endforeach
+</div>
+
+<div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
     {{-- Tren: grafik utama halaman --}}
-    <section class="rounded-lg border border-line bg-white p-6 lg:col-span-2">
+    <section class="card rise rise-2 p-6 lg:col-span-2">
         <div class="flex items-baseline justify-between">
-            <h3 class="text-sm font-medium text-muted">Hadir per hari kerja, 30 hari terakhir</h3>
-            <span class="text-xs text-faint tabular-nums">{{ $data['active'] }} karyawan aktif</span>
+            <div>
+                <h3 class="text-base font-semibold text-neutral-dark">Tren kehadiran</h3>
+                <p class="text-xs text-muted">Jumlah hadir per hari kerja, 30 hari terakhir</p>
+            </div>
+            <span class="rounded-full bg-primary-soft px-2.5 py-1 text-xs font-medium tabular-nums text-primary">{{ $data['active'] }} karyawan aktif</span>
         </div>
         <div class="mt-4 h-64"><canvas id="trendChart"></canvas></div>
     </section>
 
-    <section class="rounded-lg border border-line bg-white p-6">
+    {{-- Perlu tindakan: hanya antrean yang berisi dan boleh dilihat --}}
+    <section class="card rise rise-3 p-6">
+        <div class="flex items-center justify-between">
+            <h3 class="text-base font-semibold text-neutral-dark">Perlu tindakan</h3>
+            @if ($queue->isNotEmpty())
+                <span class="rounded-full bg-status-bad px-2 py-0.5 text-xs font-semibold tabular-nums text-white">{{ $queue->sum(fn ($q) => $data['pending'][$q['key']]) }}</span>
+            @endif
+        </div>
+        <div class="mt-3 space-y-1">
+            @forelse ($queue as $q)
+                <a href="{{ route($q['route']) }}" class="group -mx-2 flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-surface">
+                    <span class="icon-chip h-9 w-9 {{ $queueStyle[$q['key']] }}"><x-icon :name="$q['icon']" :size="18" /></span>
+                    <span class="flex-1 text-sm text-neutral-dark">{{ $q['label'] }}</span>
+                    <span class="text-sm font-semibold tabular-nums text-neutral-dark">{{ $data['pending'][$q['key']] }}</span>
+                    <svg class="text-faint transition-transform group-hover:translate-x-0.5" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                </a>
+            @empty
+                <div class="flex flex-col items-center gap-3 py-6 text-center">
+                    <span class="icon-chip h-12 w-12 rounded-full bg-status-ok-soft text-status-ok"><x-icon name="check-circle" :size="22" /></span>
+                    <p class="text-sm text-muted">Semua sudah diputuskan</p>
+                </div>
+            @endforelse
+        </div>
+    </section>
+
+    <section class="card rise rise-3 p-6">
         @foreach (['perDepartment' => 'Per departemen', 'perLocation' => 'Per lokasi absen'] as $key => $title)
-            <h3 class="text-sm font-medium text-muted {{ $loop->first ? '' : 'mt-6 border-t border-line pt-6' }}">{{ $title }}</h3>
+            <h3 class="text-base font-semibold text-neutral-dark {{ $loop->first ? '' : 'mt-6 border-t border-line pt-6' }}">{{ $title }}</h3>
             <ul class="mt-3 space-y-3">
                 @forelse ($data[$key] as $row)
+                    @php($pct = $row['total'] ? round($row['present'] / $row['total'] * 100) : 0)
                     <li>
                         <div class="flex items-baseline justify-between gap-3 text-sm">
                             <span class="truncate text-neutral-dark">{{ $row['name'] }}</span>
-                            <span class="shrink-0 tabular-nums text-muted">{{ $row['present'] }}/{{ $row['total'] }}</span>
+                            <span class="shrink-0 tabular-nums text-muted"><span class="font-semibold text-neutral-dark">{{ $row['present'] }}</span>/{{ $row['total'] }}</span>
                         </div>
-                        <div class="mt-1.5 h-1 overflow-hidden rounded-full bg-surface">
-                            <div class="h-full rounded-full bg-primary" style="width: {{ $row['total'] ? round($row['present'] / $row['total'] * 100) : 0 }}%"></div>
+                        <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface">
+                            <div class="h-full rounded-full bg-linear-to-r from-primary to-[#3f8f6f] transition-[width] duration-700" style="width: {{ $pct }}%"></div>
                         </div>
                     </li>
                 @empty
@@ -121,17 +166,20 @@
         @endforeach
     </section>
 
-    <section class="rounded-lg border border-line bg-white p-6 lg:col-span-3">
+    <section class="card rise rise-4 p-6 lg:col-span-2">
         <div class="flex items-baseline justify-between">
-            <h3 class="text-sm font-medium text-muted">Aktivitas terbaru</h3>
+            <h3 class="text-base font-semibold text-neutral-dark">Aktivitas terbaru</h3>
             @can('audit_logs.view')
-                <a href="{{ route('audit-logs.index') }}" class="text-sm text-primary hover:underline">Lihat semua</a>
+                <a href="{{ route('audit-logs.index') }}" class="text-sm font-medium text-primary hover:underline">Lihat semua</a>
             @endcan
         </div>
-        <ul class="mt-3 divide-y divide-line">
+        <ul class="mt-3 space-y-1">
             @forelse ($data['activities'] as $activity)
-                <li class="flex items-baseline justify-between gap-4 py-2.5 text-sm">
-                    <p><span class="font-medium text-neutral-dark">{{ $activity['actor'] }}</span> <span class="text-muted">{{ $activity['summary'] }}</span></p>
+                <li class="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-surface">
+                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary">
+                        {{ \Illuminate\Support\Str::of($activity['actor'])->explode(' ')->take(2)->map(fn ($w) => \Illuminate\Support\Str::substr($w, 0, 1))->implode('') }}
+                    </span>
+                    <p class="flex-1 text-sm"><span class="font-medium text-neutral-dark">{{ $activity['actor'] }}</span> <span class="text-muted">{{ $activity['summary'] }}</span></p>
                     <span class="shrink-0 text-xs text-faint">{{ $activity['created_at'] ? \Carbon\Carbon::parse($activity['created_at'])->locale('id')->diffForHumans() : '' }}</span>
                 </li>
             @empty
@@ -157,13 +205,22 @@
                 datasets: [{
                     data: trend.map(t => t.total),
                     borderColor: '#1C4D3D',
-                    backgroundColor: 'rgba(28, 77, 61, 0.06)',
+                    backgroundColor: (ctx) => {
+                        const { chartArea, ctx: c } = ctx.chart;
+                        if (!chartArea) return 'rgba(28, 77, 61, 0.08)';
+                        const g = c.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+                        g.addColorStop(0, 'rgba(28, 77, 61, 0.22)');
+                        g.addColorStop(1, 'rgba(28, 77, 61, 0)');
+                        return g;
+                    },
                     fill: true,
                     cubicInterpolationMode: 'monotone',
-                    borderWidth: 2,
-                    pointRadius: trend.map((_, i) => i === trend.length - 1 ? 4 : 0),
-                    pointBackgroundColor: '#1C4D3D',
-                    pointHoverRadius: 4,
+                    borderWidth: 2.5,
+                    pointRadius: trend.map((_, i) => i === trend.length - 1 ? 5 : 0),
+                    pointBackgroundColor: '#F59E0B',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointHoverRadius: 5,
                 }],
             },
             options: {

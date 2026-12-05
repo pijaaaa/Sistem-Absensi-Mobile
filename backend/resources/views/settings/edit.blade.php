@@ -9,14 +9,14 @@
 @section('content')
 <form method="POST" action="{{ route('settings.update') }}" class="max-w-6xl">
     @csrf
-    <div class="mb-5 rounded-lg border border-line bg-white p-5">
+    <div class="mb-5 card p-5">
         <x-form-field name="max_backdated_days" label="Batas Hari Pengajuan Mundur (izin/sakit)" type="number"
             :value="$settings['max_backdated_days']" />
     </div>
 
     <div class="grid items-start gap-5 lg:grid-cols-2">
         <div class="space-y-5">
-            <fieldset class="rounded-lg border border-line bg-white p-5 pt-3">
+            <fieldset class="card p-5 pt-3">
         <legend class="px-2 text-sm font-semibold text-gray-700">Jadwal Kerja</legend>
         @php($days = [1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu', 4 => 'Kamis', 5 => 'Jumat', 6 => 'Sabtu', 0 => 'Minggu'])
         <div class="mt-3 flex flex-wrap gap-3">
@@ -34,10 +34,10 @@
         </div>
     </fieldset>
 
-    <fieldset class="mt-6 rounded-lg border border-line bg-white p-4 pt-3">
+    <fieldset class="mt-6 card p-4 pt-3">
         <legend class="px-2 text-sm font-semibold text-gray-700">Aturan Keterlambatan</legend>
         <p class="mb-4 text-xs text-muted">Tentukan rentang menit dan status keterlambatan.</p>
-        <div class="overflow-x-auto rounded-lg border border-line bg-white">
+        <div class="overflow-x-auto card">
             <table class="w-full text-xs">
                 <thead class="bg-[#f7faf8] text-left font-medium text-primary/60">
                     <tr><th class="px-3 py-2">Label</th><th class="px-3 py-2">Dari</th><th class="px-3 py-2">Sampai</th><th class="px-3 py-2">Warna</th><th class="px-3 py-2">Hitung</th></tr>
@@ -59,7 +59,7 @@
         </div>
 
         <div class="space-y-5">
-    <fieldset class="rounded-lg border border-line bg-white p-5 pt-3">
+    <fieldset class="card p-5 pt-3">
         <legend class="px-2 text-sm font-semibold text-gray-700">Pengingat Absensi (mobile push)</legend>
 
         <label class="mt-3 flex items-center gap-2">
@@ -92,7 +92,7 @@
         </label>
     </fieldset>
 
-    <fieldset class="mt-6 rounded-lg border border-line bg-white p-4 pt-3">
+    <fieldset class="mt-6 card p-4 pt-3">
         <legend class="px-2 text-sm font-semibold text-gray-700">Ringkasan Harian Manager</legend>
         <div class="mt-3 grid gap-4 sm:grid-cols-3">
             <x-form-field name="notif_summary_hour" label="Jam (0-23)" type="number" :value="$settings['notif_summary_hour']" />

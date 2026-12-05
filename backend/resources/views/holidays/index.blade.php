@@ -21,7 +21,7 @@
 </div>
 
 @can('holidays.create')
-    <form method="POST" action="{{ route('holidays.store') }}" class="mb-5 flex flex-wrap items-end gap-4 rounded-lg border border-line bg-white p-5">
+    <form method="POST" action="{{ route('holidays.store') }}" class="mb-5 flex flex-wrap items-end gap-4 card p-5">
         @csrf
         <div>
             <label class="mb-1.5 block text-xs font-medium text-primary/60">Tanggal</label>
@@ -37,7 +37,7 @@
     </form>
 @endcan
 
-<div class="overflow-hidden rounded-lg border border-line bg-white">
+<div class="overflow-hidden card">
     <x-table :headers="[['label' => 'Tanggal'], ['label' => 'Nama'], ['label' => '', 'align' => 'right']]">
         @forelse ($holidays as $holiday)
             <tr>

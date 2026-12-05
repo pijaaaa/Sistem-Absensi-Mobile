@@ -19,7 +19,7 @@
 
 <form method="POST"
     action="{{ $location->exists ? route('locations.update', $location) : route('locations.store') }}"
-    class="max-w-3xl divide-y divide-line rounded-lg border border-line bg-white"
+    class="max-w-3xl divide-y divide-line card"
     x-data="locationForm({
         mode: '{{ old('mode', $location->mode ?? 'point') }}',
         lat: {{ old('lat', $location->lat ?? -6.2) }},

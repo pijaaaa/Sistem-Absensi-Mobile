@@ -7,7 +7,7 @@
 
 <form method="POST"
     action="{{ $department->exists ? route('departments.update', $department) : route('departments.store') }}"
-    class="max-w-md rounded-lg border border-line bg-white p-6">
+    class="max-w-md card p-6">
     @csrf
     @if ($department->exists) @method('PUT') @endif
 

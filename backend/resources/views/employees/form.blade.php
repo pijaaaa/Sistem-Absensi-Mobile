@@ -9,7 +9,7 @@
 
 <form method="POST"
     action="{{ $employee->exists ? route('employees.update', $employee) : route('employees.store') }}"
-    class="max-w-3xl divide-y divide-line rounded-lg border border-line bg-white">
+    class="max-w-3xl divide-y divide-line card">
     @csrf
     @if ($employee->exists) @method('PUT') @endif
 

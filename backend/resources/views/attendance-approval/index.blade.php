@@ -8,7 +8,7 @@
     <p class="mt-1 text-sm text-muted">Tinjau absensi dari perangkat cadangan yang menunggu persetujuan.</p>
 </div>
 
-<div class="overflow-hidden rounded-lg border border-line bg-white">
+<div class="overflow-hidden card">
     <x-table :headers="[['label' => 'Karyawan'], ['label' => 'Departemen'], ['label' => 'Tanggal'], ['label' => 'Jam Masuk'], ['label' => 'Perangkat'], ['label' => '', 'align' => 'right']]">
         @forelse ($attendances as $attendance)
             <tr>

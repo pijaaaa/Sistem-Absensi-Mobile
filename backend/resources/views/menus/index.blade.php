@@ -14,7 +14,7 @@
     @csrf
 
     @foreach (['web' => $web, 'mobile' => $mobile] as $platform => $items)
-        <div class="mb-5 overflow-hidden rounded-lg border border-line bg-white">
+        <div class="mb-5 overflow-hidden card">
             <div class="flex items-center justify-between border-b border-[#edf2ee] bg-[#f7faf8] px-5 py-4">
                 <div>
                     <h3 class="text-sm font-semibold capitalize text-neutral-dark">Menu {{ $platform }}</h3>

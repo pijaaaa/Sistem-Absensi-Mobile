@@ -8,7 +8,7 @@
     <p class="mt-1 text-sm text-muted">Kelola perangkat yang terhubung dengan akun karyawan.</p>
 </div>
 
-<div class="overflow-hidden rounded-lg border border-line bg-white">
+<div class="overflow-hidden card">
     <x-table :headers="[['label' => 'Karyawan'], ['label' => 'Departemen'], ['label' => 'Perangkat'], ['label' => 'UID'], ['label' => 'Tipe'], ['label' => 'Status'], ['label' => 'Terdaftar'], ['label' => '', 'align' => 'right']]">
         @forelse ($devices as $device)
             <tr>

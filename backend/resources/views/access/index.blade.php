@@ -19,7 +19,7 @@
 
     <div class="space-y-4">
         @foreach ($modules as $module)
-            <div class="overflow-hidden rounded-lg border border-line bg-white" x-data="{ all: false }">
+            <div class="overflow-hidden card" x-data="{ all: false }">
                 <div class="flex items-center justify-between border-b border-[#edf2ee] bg-[#f7faf8] px-5 py-3">
                     <span class="text-sm font-semibold text-neutral-dark">{{ $module->label }} <span class="font-normal text-faint">({{ $module->key }})</span></span>
                     <label class="flex items-center gap-1 text-xs text-muted">

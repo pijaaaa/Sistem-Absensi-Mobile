@@ -3,7 +3,7 @@
 @section('title', 'Profil Akun')
 
 @section('content')
-<div class="max-w-xl rounded-lg border border-line bg-white p-6">
+<div class="max-w-xl card p-6">
     <h2 class="text-lg font-medium text-neutral-dark">Profil Akun</h2>
     <p class="mt-1 text-sm text-muted">Ubah nama dan password akun {{ auth()->user()->role->label() }}.</p>
 

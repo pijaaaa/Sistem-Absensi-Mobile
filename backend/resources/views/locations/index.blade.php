@@ -12,7 +12,7 @@
     @endcan
 </x-page-header>
 
-<div class="overflow-hidden rounded-lg border border-line bg-white">
+<div class="overflow-hidden card">
     <x-table :headers="[['label' => 'Nama'], ['label' => 'Batas area'], ['label' => 'Karyawan aktif', 'align' => 'right'], ['label' => '', 'align' => 'right']]">
         @forelse ($locations as $location)
             <tr>
