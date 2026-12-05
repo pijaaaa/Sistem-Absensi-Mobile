@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:6,1');
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'password.changed'])->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
     Route::put('/me/password', [AuthController::class, 'changePassword'])->middleware('throttle:6,1');
@@ -30,10 +30,11 @@ Route::middleware('auth:sanctum')->group(function () {
         ->middleware('permission:departments.view');
 
     Route::prefix('face')->group(function () {
-         Route::post('/enroll', [FaceController::class, 'enroll']);
+         // Daftar/hapus wajah jarang dilakukan; dibatasi agar tidak bisa diganti-ganti cepat.
+         Route::post('/enroll', [FaceController::class, 'enroll'])->middleware('throttle:5,10');
          Route::get('/template', [FaceController::class, 'show']);
-         Route::delete('/template', [FaceController::class, 'destroy']);
-         Route::post('/verify', [FaceController::class, 'verify']);
+         Route::delete('/template', [FaceController::class, 'destroy'])->middleware('throttle:5,10');
+         Route::post('/verify', [FaceController::class, 'verify'])->middleware('throttle:30,1');
     });
 
     Route::get('/devices', [DeviceController::class, 'index']);

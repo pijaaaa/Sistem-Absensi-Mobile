@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
 {
@@ -88,7 +89,11 @@ class AuthController extends Controller
 
         $user = $request->user();
         $user->update(['password' => $data['password'], 'must_change_password' => false]);
-        $user->tokens()->where('id', '!=', $user->currentAccessToken()->id)->delete();
+        // Cabut sesi lain; sesi yang sedang dipakai tetap (bila memang token API).
+        $current = $user->currentAccessToken();
+        $user->tokens()
+            ->when($current instanceof PersonalAccessToken, fn ($q) => $q->where('id', '!=', $current->id))
+            ->delete();
 
         return response()->json([
             'success' => true,

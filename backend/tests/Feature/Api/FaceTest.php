@@ -24,6 +24,27 @@ class FaceTest extends TestCase
         return array_map('floatval', $embedding ?? array_fill(0, 128, 0.1));
     }
 
+    public function test_reenrollment_is_audited_notifies_manager_and_is_throttled(): void
+    {
+        Http::fake();
+        $user = $this->employee();
+        $manager = $this->makeEmployeeUser('manager_department', $user->employee->department);
+        $enroll = fn () => $this->actingAs($user, 'sanctum')->post('/api/face/enroll', [
+            'embeddings' => json_encode([$this->fakeEmbed()]),
+        ]);
+
+        $enroll()->assertOk();
+        $this->assertDatabaseHas('audit_logs', ['action' => 'face.enrolled']);
+        $this->assertDatabaseMissing('notifications', ['user_id' => $manager->id]);
+
+        $enroll()->assertOk();
+        $this->assertDatabaseHas('audit_logs', ['action' => 'face.reenrolled']);
+        $this->assertDatabaseHas('notifications', ['user_id' => $manager->id, 'title' => 'Data wajah diperbarui']);
+
+        $codes = array_map(fn () => $enroll()->status(), range(1, 5));
+        $this->assertContains(429, $codes);
+    }
+
     public function test_enroll_from_photos_stores_encrypted_templates(): void
     {
         Http::fake([

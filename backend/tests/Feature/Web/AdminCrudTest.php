@@ -59,7 +59,7 @@ class AdminCrudTest extends TestCase
 
         foreach ([
             '/dashboard', '/departments', '/departments/create',
-            '/employees', '/employees/create',
+            '/employees', '/employees/create', '/attendance-corrections',
             '/locations', '/locations/create',
             '/schedule', '/lateness', '/holidays', '/leave-quota',
             '/settings', '/audit-logs', '/access', '/menus', '/devices', '/leave-requests',

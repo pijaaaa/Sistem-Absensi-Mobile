@@ -6,18 +6,23 @@ use App\Exceptions\FaceException;
 use App\Http\Controllers\Controller;
 use App\Models\FaceTemplate;
 use App\Services\Face\FaceServiceClient;
+use App\Services\NotificationService;
+use App\Support\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class FaceController extends Controller
 {
-    public function __construct(private FaceServiceClient $face) {}
+    public function __construct(
+        private FaceServiceClient $face,
+        private NotificationService $notifier,
+    ) {}
 
     public function enroll(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'photos' => ['nullable', 'array', 'min:1'],
+            'photos' => ['nullable', 'array', 'min:1', 'max:10'],
             'photos.*' => ['image', 'max:5120'],
             'embeddings' => ['nullable', 'string', 'max:8000'],
             'model_version' => ['nullable', 'string', 'max:100'],
@@ -55,6 +60,8 @@ class FaceController extends Controller
             return $this->error('Tidak ada sampel wajah.', 422);
         }
 
+        $replaced = $employee->faceTemplates()->exists();
+
         DB::transaction(function () use ($employee, $embeddings, $modelVersion) {
             FaceTemplate::where('employee_id', $employee->id)->delete();
 
@@ -66,6 +73,17 @@ class FaceController extends Controller
                 ]);
             }
         });
+
+        // Ganti wajah bisa dipakai untuk titip absen: selalu tercatat, dan atasan diberi tahu.
+        AuditLogger::record($replaced ? 'face.reenrolled' : 'face.enrolled', $employee, null, ['count' => count($embeddings)]);
+        if ($replaced) {
+            $this->notifier->sendMany(
+                $this->notifier->approversFor($employee),
+                'Data wajah diperbarui',
+                sprintf('%s mendaftarkan ulang data wajahnya.', $employee->name),
+                ['type' => 'face_reenrolled', 'id' => $employee->id],
+            );
+        }
 
         return response()->json([
             'success' => true,
@@ -104,6 +122,9 @@ class FaceController extends Controller
 
         $count = $employee->faceTemplates()->count();
         $employee->faceTemplates()->delete();
+        if ($count > 0) {
+            AuditLogger::record('face.deleted', $employee, null, ['deleted' => $count]);
+        }
 
         return response()->json([
             'success' => true,

@@ -19,6 +19,7 @@ class MenuSeeder extends Seeder
         ['holidays', 'Tanggal Merah', 'holidays.index', 'calendar'],
         ['leave_quota', 'Jatah Cuti', 'leave-quota.index', 'calendar-days'],
         ['leave_requests', 'Pengajuan', 'leave-requests.index', 'file-text'],
+        ['attendance_corrections', 'Koreksi Absen', 'attendance-corrections.index', 'clock'],
         ['attendance_approval', 'Approval Kehadiran', 'attendance-approval.index', 'check-circle'],
         ['attendance_reports', 'Laporan Absensi', 'reports.index', 'bar-chart'],
         ['review', 'Perlu Review', 'review.index', 'flag'],

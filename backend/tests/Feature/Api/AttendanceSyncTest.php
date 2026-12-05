@@ -106,10 +106,34 @@ class AttendanceSyncTest extends TestCase
             ->assertJsonStructure(['data' => ['server_time', 'timezone']]);
     }
 
+    public function test_future_dated_item_is_rejected_and_pre_anchor_item_flagged(): void
+    {
+        $this->fakeVerify();
+        $user = $this->employeeWithFace();
+        $future = fake()->uuid();
+        $beforeAnchor = fake()->uuid();
+
+        $response = $this->actingAs($user, 'sanctum')->postJson('/api/attendance/sync', [
+            'anchor' => $this->anchor(1000 + 3600 * 1000),
+            'boot_count' => 1,
+            'items' => [
+                // 3 hari setelah anchor (sekarang = anchor 08:00) → ditolak.
+                $this->item($future, 1000 + 3600 * 1000 + 3 * 86400 * 1000),
+                // 20 menit sebelum anchor → disimpan tetapi perlu review.
+                $this->item($beforeAnchor, 1000 + 3600 * 1000 - 20 * 60 * 1000),
+            ],
+        ])->assertOk();
+
+        $this->assertSame('rejected', $response->json('data.0.status'));
+        $this->assertNull(Attendance::where('client_uuid', $future)->first());
+        $this->assertTrue(Attendance::where('client_uuid', $beforeAnchor)->firstOrFail()->review_flag);
+    }
+
     public function test_sync_recomputes_time_and_lateness(): void
     {
         $this->fakeVerify();
         $user = $this->employeeWithFace();
+        $this->travel(10)->hours(); // sinkron terjadi setelah absen dicatat
 
         $uuid = fake()->uuid();
 
@@ -202,6 +226,7 @@ class AttendanceSyncTest extends TestCase
     {
         $this->fakeVerify();
         $user = $this->employeeWithFace();
+        $this->travel(10)->hours(); // sinkron terjadi setelah absen dicatat
         $inUuid = fake()->uuid();
         $outUuid = fake()->uuid();
 
@@ -233,6 +258,7 @@ class AttendanceSyncTest extends TestCase
         Carbon::setTestNow(Carbon::create(2026, 11, 26, 8, 0, 0, 'Asia/Jakarta'));
         $this->fakeVerify();
         $user = $this->employeeWithFace();
+        $this->travel(10)->hours(); // sinkron terjadi setelah absen dicatat
         $uuid = fake()->uuid();
 
         $response = $this->actingAs($user, 'sanctum')->postJson('/api/attendance/sync', [

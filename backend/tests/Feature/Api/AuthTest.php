@@ -183,4 +183,22 @@ class AuthTest extends TestCase
         Storage::disk('local')->assertExists($user->fresh()->avatar_path);
         $this->get('/api'.$url)->assertOk();
     }
+
+    public function test_must_change_password_blocks_other_endpoints_until_changed(): void
+    {
+        $user = User::create(['name' => 'D', 'email' => 'wajib@example.com', 'password' => 'Sementara9', 'role' => 'karyawan', 'is_active' => true, 'must_change_password' => true]);
+        $this->actingAs($user, 'sanctum');
+
+        $this->getJson('/api/notifications')->assertForbidden()->assertJsonPath('errors.code', 'password_change_required');
+        $this->getJson('/api/me')->assertOk()->assertJsonPath('data.must_change_password', true);
+        $this->getJson('/api/me/permissions')->assertOk();
+
+        $this->putJson('/api/me/password', [
+            'current_password' => 'Sementara9',
+            'password' => 'PasswordBaru1',
+            'password_confirmation' => 'PasswordBaru1',
+        ])->assertOk();
+
+        $this->getJson('/api/notifications')->assertOk();
+    }
 }

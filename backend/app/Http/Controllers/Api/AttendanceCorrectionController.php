@@ -3,20 +3,14 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Attendance;
 use App\Models\AttendanceCorrection;
-use App\Models\LatenessRule;
 use App\Models\WorkSchedule;
-use App\Services\EarlyLeaveService;
-use App\Services\LatenessService;
+use App\Services\AttendanceCorrectionService;
 use App\Services\NotificationService;
 use App\Services\ScheduleService;
-use App\Support\AuditLogger;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 /** Koreksi absen: karyawan mengajukan jam masuk/pulang yang terlewat, atasan memutuskan. */
 class AttendanceCorrectionController extends Controller
@@ -26,8 +20,7 @@ class AttendanceCorrectionController extends Controller
 
     public function __construct(
         private ScheduleService $schedule,
-        private LatenessService $lateness,
-        private EarlyLeaveService $earlyLeave,
+        private AttendanceCorrectionService $corrections,
         private NotificationService $notifier,
     ) {}
 
@@ -62,7 +55,7 @@ class AttendanceCorrectionController extends Controller
             return $this->error('Tanggal tersebut bukan hari kerja.');
         }
 
-        $this->ensureApplicable($employee->attendances()->whereDate('date', $data['date'])->first(), $data['type'], $at);
+        $this->corrections->ensureApplicable($employee->attendances()->whereDate('date', $data['date'])->first(), $data['type'], $at);
 
         $duplicate = $employee->attendanceCorrections()
             ->whereDate('date', $data['date'])
@@ -78,7 +71,7 @@ class AttendanceCorrectionController extends Controller
         $this->notifier->sendMany(
             $this->notifier->approversFor($employee),
             'Koreksi absen',
-            sprintf('%s mengajukan koreksi %s %s pukul %s.', $employee->name, $this->typeLabel($data['type']), $data['date'], $data['time']),
+            sprintf('%s mengajukan koreksi %s %s pukul %s.', $employee->name, AttendanceCorrectionService::typeLabel($data['type']), $data['date'], $data['time']),
             ['type' => 'correction_request_new', 'id' => $correction->id],
             'correction_request_new_'.$correction->id,
         );
@@ -129,45 +122,7 @@ class AttendanceCorrectionController extends Controller
     public function approve(Request $request, AttendanceCorrection $correction): JsonResponse
     {
         $this->authorizeApproval($request, $correction);
-        $this->ensurePending($correction);
-
-        DB::transaction(function () use ($request, $correction) {
-            $employee = $correction->employee;
-            $schedule = WorkSchedule::current();
-            $tz = $schedule?->timezone ?? config('app.timezone');
-            $date = $correction->date->toDateString();
-            $at = Carbon::parse($date.' '.substr($correction->time, 0, 5), $tz);
-            $attendance = $employee->attendances()->whereDate('date', $date)->lockForUpdate()->first();
-
-            // Kondisi bisa berubah sejak diajukan (mis. sudah absen pulang sendiri).
-            $this->ensureApplicable($attendance, $correction->type, $at);
-
-            if ($correction->type === 'check_in') {
-                $start = Carbon::parse($date.' '.$schedule->start_time, $tz);
-                $late = $this->lateness->evaluate($at, $start, LatenessRule::orderBy('from_minute')->get());
-                $values = [
-                    'check_in_at' => $at,
-                    'late_minutes' => $late->minutes,
-                    'late_level' => $late->color ?? 'green',
-                    'is_absent' => false,
-                    'location_id' => $employee->work_location_id,
-                ];
-                $attendance
-                    ? $attendance->update($values)
-                    : $employee->attendances()->create($values + ['date' => $date]);
-            } else {
-                $end = Carbon::parse($date.' '.$schedule->end_time, $tz);
-                $attendance->update([
-                    'check_out_at' => $at,
-                    'early_leave_minutes' => $this->earlyLeave->minutes($at, $end),
-                ]);
-            }
-
-            $correction->update(['status' => 'approved', 'approver_id' => $request->user()->id]);
-        });
-
-        AuditLogger::record('attendance_correction.approved', $correction, null, ['status' => 'approved']);
-        $this->notifyRequester($correction);
+        $this->corrections->approve($correction, $request->user()->id);
 
         return response()->json(['success' => true, 'message' => 'Koreksi disetujui.', 'data' => $this->payload($correction->fresh('approver'))]);
     }
@@ -178,40 +133,9 @@ class AttendanceCorrectionController extends Controller
             'reason.required' => 'Alasan penolakan wajib diisi.',
         ]);
         $this->authorizeApproval($request, $correction);
-        $this->ensurePending($correction);
-
-        $correction->update([
-            'status' => 'rejected',
-            'approver_id' => $request->user()->id,
-            'rejection_reason' => $data['reason'],
-        ]);
-
-        AuditLogger::record('attendance_correction.rejected', $correction, null, ['status' => 'rejected']);
-        $this->notifyRequester($correction);
+        $this->corrections->reject($correction, $request->user()->id, $data['reason']);
 
         return response()->json(['success' => true, 'message' => 'Koreksi ditolak.', 'data' => $this->payload($correction->fresh('approver'))]);
-    }
-
-    /** check_out butuh absen masuk tanpa pulang & jam setelah masuk; check_in butuh belum ada absen masuk. */
-    private function ensureApplicable(?Attendance $attendance, string $type, Carbon $at): void
-    {
-        if ($type === 'check_out') {
-            if (! $attendance?->check_in_at) {
-                throw ValidationException::withMessages(['type' => 'Belum ada absen masuk di tanggal ini. Ajukan koreksi absen masuk dulu.']);
-            }
-            if ($attendance->check_out_at) {
-                throw ValidationException::withMessages(['type' => 'Absen pulang di tanggal ini sudah tercatat.']);
-            }
-            if ($at->lessThanOrEqualTo($attendance->check_in_at)) {
-                throw ValidationException::withMessages(['time' => 'Jam pulang harus setelah jam masuk ('.$attendance->check_in_at->format('H:i').').']);
-            }
-
-            return;
-        }
-
-        if ($attendance?->check_in_at) {
-            throw ValidationException::withMessages(['type' => 'Absen masuk di tanggal ini sudah tercatat.']);
-        }
     }
 
     /** Sama dengan approval cuti: manager department yang sama (untuk karyawan) atau superadmin. */
@@ -231,30 +155,6 @@ class AttendanceCorrectionController extends Controller
         if (! $sameDepartment) {
             abort(403, 'Hanya manager department yang sama yang boleh memutuskan koreksi absen karyawan.');
         }
-    }
-
-    private function ensurePending(AttendanceCorrection $correction): void
-    {
-        if ($correction->status !== 'pending') {
-            throw ValidationException::withMessages(['status' => 'Koreksi sudah diputuskan.']);
-        }
-    }
-
-    private function notifyRequester(AttendanceCorrection $correction): void
-    {
-        if ($user = $correction->employee?->user) {
-            $this->notifier->send(
-                $user,
-                'Koreksi absen '.($correction->status === 'approved' ? 'disetujui' : 'ditolak'),
-                sprintf('Koreksi %s %s %s.', $this->typeLabel($correction->type), $correction->date->toDateString(), $correction->status === 'approved' ? 'disetujui' : 'ditolak'),
-                ['type' => 'correction_decision', 'id' => $correction->id],
-            );
-        }
-    }
-
-    private function typeLabel(string $type): string
-    {
-        return $type === 'check_in' ? 'absen masuk' : 'absen pulang';
     }
 
     private function payload(AttendanceCorrection $c): array

@@ -85,6 +85,22 @@ class OfflineSyncService
             (int) $item['elapsed_realtime'] - (int) $anchor['elapsed_realtime']
         )->setTimezone($tz);
 
+        // elapsed_realtime dari klien: absen tidak mungkin terjadi setelah saat sinkron
+        // (toleransi 2 menit), jadi item seperti itu ditolak dan tidak disimpan.
+        if ($recomputed->greaterThan(Carbon::now($tz)->addMinutes(2))) {
+            return [
+                'client_uuid' => $uuid,
+                'status' => 'rejected',
+                'message' => 'Waktu absen tidak valid (setelah waktu sinkron).',
+                'attendance_id' => null,
+                'review_flag' => null,
+                'time_trust' => 'suspect',
+            ];
+        }
+
+        // Absen sebelum anchor diterbitkan tidak bisa dibuktikan waktunya → perlu review.
+        $timeSuspect = $timeSuspect || $recomputed->lessThan($anchorServer->copy()->subMinute());
+
         $date = $recomputed->toDateString();
 
         $existing = Attendance::where('employee_id', $employee->id)

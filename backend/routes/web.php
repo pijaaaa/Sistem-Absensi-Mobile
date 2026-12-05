@@ -12,6 +12,7 @@ use App\Http\Controllers\Web\EmployeeController;
 use App\Http\Controllers\Web\HolidayController;
 use App\Http\Controllers\Web\LatenessRuleController;
 use App\Http\Controllers\Web\LeaveBalanceController;
+use App\Http\Controllers\Web\AttendanceCorrectionController;
 use App\Http\Controllers\Web\LeaveRequestController;
 use App\Http\Controllers\Web\LocationController;
 use App\Http\Controllers\Web\MenuController;
@@ -101,6 +102,9 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::get('/audit-logs', [AuditLogController::class, 'index'])->middleware('permission:audit_logs.view')->name('audit-logs.index');
 
     // Pengajuan (approval manager)
+    Route::get('/attendance-corrections', [AttendanceCorrectionController::class, 'index'])->middleware('permission:attendance_corrections.view')->name('attendance-corrections.index');
+    Route::post('/attendance-corrections/{correction}/approve', [AttendanceCorrectionController::class, 'approve'])->middleware('permission:attendance_corrections.approve')->name('attendance-corrections.approve');
+    Route::post('/attendance-corrections/{correction}/reject', [AttendanceCorrectionController::class, 'reject'])->middleware('permission:attendance_corrections.approve')->name('attendance-corrections.reject');
     Route::get('/leave-requests', [LeaveRequestController::class, 'index'])->middleware('permission:leave_requests.view')->name('leave-requests.index');
     Route::post('/leave-requests/{leaveRequest}/approve', [LeaveRequestController::class, 'approve'])->middleware('permission:leave_requests.approve')->name('leave-requests.approve');
     Route::post('/leave-requests/{leaveRequest}/reject', [LeaveRequestController::class, 'reject'])->middleware('permission:leave_requests.approve')->name('leave-requests.reject');
